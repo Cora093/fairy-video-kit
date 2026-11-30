@@ -1,0 +1,19 @@
+# 依赖与环境
+node_modules/
+.venv*/
+__pycache__/
+*.pyc
+
+# 本机配置与私有内容
+config.local.json
+private/
+references/
+backup/
+out/
+.claude/settings.local.json
+
+# 不公开分发的外置素材（全部可选，缺省自动降级）
+public/bgm/
+public/avatars/
+public/videos/*/vo/
+public/videos/*/clips/
