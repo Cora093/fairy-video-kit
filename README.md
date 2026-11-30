@@ -13,10 +13,16 @@ npm run cover -- demo         # 渲染 16:9 与 4:3 封面（out/covers/）
 
 新建片子：复制 `src/videos/demo/` 为 `src/videos/<id>/`，改 `meta.json`、`lines.json`、`data.ts`、`Video.tsx`，在 `src/Root.tsx` 注册合成后执行 `npm run vo:sync -- <id>` 刷新时间轴。
 
+## 用 Agent 制作
+
+仓库为 Codex 与 Claude Code 各备了一份内容相同的项目说明和 `promo-video` Skill，在仓库目录启动即可。直接描述要做的视频，或显式调用：Codex 用 `$promo-video`，Claude Code 用 `/promo-video`。
+
 ## 目录结构
 
 ```text
-.claude/skills/promo-video/SKILL.md   # Agent 视频制作工作流 Skill
+AGENTS.md / CLAUDE.md                 # Agent 项目说明（Codex / Claude Code，内容相同）
+.agents/skills/promo-video/           # 视频制作工作流 Skill（Codex）
+.claude/skills/promo-video/           # 视频制作工作流 Skill（Claude Code）
 public/sfx/                           # 内置程序合成音效与默认回退底乐 bed.wav
 scripts/
   render.mjs                          # 统一渲染入口（render / cover / stills）
