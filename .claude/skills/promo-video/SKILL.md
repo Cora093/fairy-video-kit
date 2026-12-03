@@ -40,10 +40,33 @@ description: >-
 
 ## 可选素材约定（按需放入，缺省自动降级）
 
-- **配音（`public/videos/<id>/vo/<lineId>.(wav|mp3|m4a|ogg|flac|aac)`）**：不限录音或 TTS（中文克隆推荐 Qwen3-TTS）。增改音频后必须运行 `npm run vo:sync -- <id>`。需要精确字级对位时，可将 `{ [lineId]: number[] }` 写入 `voCharTimes.json` 并传入 `makeSayAt`；使用 AI 配音时通过 `voBadge` 标注，真人配音传 `""` 隐藏。
+- **配音（`public/videos/<id>/vo/<lineId>.(wav|mp3|m4a|ogg|flac|aac)`）**：不限录音或 TTS；如需 Fairy 音色可直接按下方「Fairy 配音合成」生成。增改音频后必须运行 `npm run vo:sync -- <id>`。需要精确字级对位时，可将 `{ [lineId]: number[] }` 写入 `voCharTimes.json` 并传入 `makeSayAt`；使用 AI 配音时通过 `voBadge` 标注，真人配音传 `""` 隐藏。
 - **底乐（`public/bgm/*`）**：默认 `bgm: "auto"` 播放 `public/bgm/` 下首个音频并自动压低与淡入淡出，目录为空时回退内置 `public/sfx/bed.wav`。渲染时可用 `--props='{"bgm":"synth"}'` 或 `'{"bgm":"none"}'` 覆盖。
 - **实机与截图（`public/videos/<id>/clips/*.mp4`、`shots/*.png`）**：缺文件时 `ClipWindow` / `ShotWindow` 自动渲染同风格暗色占位框并提示路径。自录片段建议静音、1280×720、模糊隐私信息。
 - **头像（`public/avatars/<login>.png`）**：缺文件时 `OpenScene` 自动渲染同尺寸暗色首字母徽章。
+
+## Fairy 配音合成（参考流程）
+
+仓库内置精选 Fairy 参考干声与声纹均值基准（`voice/fairy/`，目录清单见 `voice/fairy/refs.json`）以及参考合成脚本 `scripts/tts_qwen3.py`。
+
+- **推荐模型**：
+  - 首选：`Qwen/Qwen3-TTS-12Hz-1.7B-Base`（零样本中文克隆效果最佳，推荐 NVIDIA GPU）。
+  - 轻量备选：`Qwen/Qwen3-TTS-12Hz-0.6B-Base`（显存受限时使用，传 `--model Qwen/Qwen3-TTS-12Hz-0.6B-Base`）。
+- **准备环境与下载模型**（建议独立 Python >= 3.9 虚拟环境）：
+  ```bash
+  pip install -U qwen-tts
+  # 国内推荐先用 ModelScope 下载到本地 models/（已被 .gitignore 忽略）；也可跳过此步，首次运行自动从 Hugging Face 拉取
+  pip install -U modelscope
+  modelscope download --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --local_dir models/Qwen3-TTS-12Hz-1.7B-Base
+  ```
+- **合成配音并自动同步**：
+  ```bash
+  python scripts/tts_qwen3.py <id>                 # 合成全部缺失台词，输出到 public/videos/<id>/vo/ 并刷新 voManifest.json
+  python scripts/tts_qwen3.py <id> d01 d02         # 仅重录指定台词（自动覆盖旧文件）
+  python scripts/tts_qwen3.py <id> --ref r2 --n 5  # 切换参考风格（r0~r3），每句抽 5 版按声纹相似度挑最佳
+  ```
+  - 模型查找顺序：`--model` 参数 > 环境变量 `QWEN_TTS_MODEL` > 本地 `models/Qwen3-TTS-12Hz-1.7B-Base` > 自动拉取 `Qwen/Qwen3-TTS-12Hz-1.7B-Base`。
+  - 遇到读音不准或停顿生硬时，在 `lines.json` 对应句加 `tts` 字段改写读法（字幕和 `sayAt` 仍按 `text`），再按台词 id 单句重录。
 
 ## 硬性约定
 

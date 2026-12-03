@@ -27,7 +27,9 @@ public/sfx/                           # 内置程序合成音效与默认回退�
 scripts/
   render.mjs                          # 统一渲染入口（render / cover / stills）
   sync_vo.mjs                         # 通用配音同步（计算时长与 60fps 口型包络）
+  tts_qwen3.py                        # Fairy 参考语音合成脚本（Qwen3-TTS 零样本克隆）
   frames.mts                          # 查询章节与关键词全局帧
+voice/fairy/                          # 精选 Fairy 参考干声（r0~r3）、清单与声纹均值基准
 src/
   Root.tsx                            # 合成注册表
   kit/                                # 默认暗色主题与公共组件（扁平 8 文件）
@@ -45,10 +47,25 @@ src/
 | 路径 | 用途 | 缺失时的自动行为 | 补充方式 |
 |---|---|---|---|
 | `public/bgm/*` | 外置底乐（不强制，按视频风格自选） | 自动回退到内置 `public/sfx/bed.wav` | 放入任意音频（wav/mp3/m4a/ogg/flac）即生效；也可传 `--props='{"bgm":"none"}'` 静音 |
-| `public/videos/<id>/vo/` | 逐句配音（任意录音或 TTS，推荐 Qwen3-TTS） | 无声预览（仍按 `voManifest.json` 驱动时长与口型） | 按台词 id 放入 `<id>.(wav\|mp3\|m4a)` 后运行 `npm run vo:sync -- <id>` |
+| `public/videos/<id>/vo/` | 逐句配音（任意录音或 TTS，可用 `scripts/tts_qwen3.py` 合成） | 无声预览（仍按 `voManifest.json` 驱动时长与口型） | 运行 `python scripts/tts_qwen3.py <id>` 自动生成并同步，或手动放入 `<id>.(wav\|mp3\|m4a)` 后运行 `npm run vo:sync -- <id>` |
 | `public/videos/<id>/clips/` | 实机录像片段 | `ClipWindow` 自动渲染同风格暗色占位框 | 放入静音、1280×720 的 mp4 文件 |
 | `public/videos/<id>/shots/` | 界面截图 | `ShotWindow` 自动渲染暗色占位框 | 放入对应图片文件 |
 | `public/avatars/<login>.png` | 成员 / 贡献者头像 | `OpenScene` 自动渲染同尺寸首字母徽章 | 按名单放入对应 png |
+
+## Fairy 语音合成（可选）
+
+仓库内置精选 Fairy 参考干声与声纹均值基准（`voice/fairy/`）以及基于 **Qwen3-TTS** 的参考脚本 `scripts/tts_qwen3.py`。在独立 Python（>= 3.9）环境中安装依赖并下载推荐模型 `Qwen/Qwen3-TTS-12Hz-1.7B-Base` 即可直接按台本合成：
+
+```bash
+pip install -U qwen-tts
+# 国内推荐先用 ModelScope 下载到本地 models/ 目录；海外也可跳过此步，首次运行自动从 Hugging Face 拉取
+pip install -U modelscope
+modelscope download --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --local_dir models/Qwen3-TTS-12Hz-1.7B-Base
+
+python scripts/tts_qwen3.py demo    # 合成 demo 台本并自动刷新 voManifest.json
+```
+
+支持通过 `--ref r0|r1|r2|r3` 切换参考风格、`--n 3` 多抽按声纹相似度自动择优，或传 `--model Qwen/Qwen3-TTS-12Hz-0.6B-Base` 使用轻量模型。
 
 ## 许可
 

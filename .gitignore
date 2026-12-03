@@ -6,6 +6,7 @@ __pycache__/
 
 # 本机配置与私有内容
 config.local.json
+models/
 private/
 references/
 backup/
