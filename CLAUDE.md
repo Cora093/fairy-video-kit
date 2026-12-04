@@ -18,6 +18,6 @@
 以下两组文件各自内容完全相同，修改或新增时两份一起写：
 
 - `AGENTS.md`（Codex）与 `CLAUDE.md`（Claude Code）。
-- `.agents/skills/<name>/SKILL.md`（Codex）与 `.claude/skills/<name>/SKILL.md`（Claude Code）。
+- `.agents/skills/<name>/`（Codex）与 `.claude/skills/<name>/`（Claude Code）下的 `SKILL.md` 及 `references/`。
 
 `agents/openai.yaml` 只放在 `.agents/` 一侧。

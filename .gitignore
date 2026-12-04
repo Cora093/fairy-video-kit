@@ -8,7 +8,7 @@ __pycache__/
 config.local.json
 models/
 private/
-references/
+/references/
 backup/
 out/
 .claude/settings.local.json

@@ -15,9 +15,11 @@ description: >-
 ### 1. 定范围或建目录
 - **修改已有片子**：明确目标目录 `src/videos/<id>/`、要改动的章节 id 与台词 id。
 - **新建片子**：复制 `src/videos/demo/` 为 `src/videos/<id>/`，更新 `meta.json`（`id`、`title`）、`data.ts`（`SceneId`、`EYE_POS`、`KEYWORDS`），并在 `src/Root.tsx` 注册 `<id>`、`<id>-cover`、`<id>-cover-4x3`。
+- **新建版本速报**：复制 `src/videos/release/`，改 `meta.json`、`release.json`（版本号、更新路径、更新项、注意事项、反馈渠道）与 `lines.json`。每个更新项对应一个章节 `c1…cN`；锚点写成 `"台词id:词"`，该词必须原样出现在对应台词里。同样在 `src/Root.tsx` 注册三个 id。
 - **完成判据**：目标片子 id、章节 id、台词 id 已明确，且已在 `src/Root.tsx` 注册。
 
 ### 2. 改台本并同步时间轴
+- 编写或润色 Fairy 风格旁白前，先读取 `references/fairy-persona.md`（人设称呼、句式节奏、OOC 禁区与正反例）。
 - 编辑 `src/videos/<id>/lines.json`（每句含 `id`、`scene`、`text`；需调整 TTS 停顿或读音时可加可选 `tts` 字段，`text` 仍驱动字幕与对位）。
 - 修改任意句子的 `text` 后，核对该片 TSX 文件中所有 `sayAt(lineId, word)`，确保每个 `word` 都原样出现在对应 `text` 中（缺失会在运行时抛错）。
 - 增删台词或增改配音后，运行 `npm run vo:sync -- <id>` 刷新 `voManifest.json`（无音频的句子自动估算占位时长并用合成波形驱动口型）。
