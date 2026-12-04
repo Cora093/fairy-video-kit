@@ -36,9 +36,23 @@ description: >-
 - 输出半分辨率核对图到 `out/_check`：`npm run stills -- <id> out/_check <帧1,帧2,...>`，逐张查看生成图片，确认对位准确、文字清晰、元素无遮挡。
 - 渲染成品：
   - 正片：`npm run render -- <id> [备注]` → `out/<标题>_<时间>[_<备注>]_原画.mp4` 与 `_预览.mp4`。
-  - 封面：`npm run cover -- <id>` → `out/covers/<id>_cover_16x9.png` 与 `_4x3.png`（排版保持右下角留空给平台时长角标）。
+  - 封面：按下方「封面产出要求」对应视频类型输出到 `out/covers/`（普通视频运行 `npm run cover -- <id>`）。
 - 交付前删除临时核对目录 `out/_check`。
 - **完成判据**：核对图已逐张目视确认、成品文件已生成在 `out/`、临时核对目录已清理。
+
+## 封面产出要求
+
+先明确视频属于「普通视频」还是「课程」，按对应规格输出到 `out/covers/`；排版保持右下角留空给平台时长或状态角标，导出后逐张目视核对。
+
+| 类型 | 封面版本 | 尺寸与比例 | 格式与大小 | 渲染方式 |
+|---|---|---|---|---|
+| 普通视频 | 16:9（1 张） | `1920×1080`（16:9） | PNG / JPEG | `npm run cover -- <id>` → `out/covers/<id>_cover_16x9.png` |
+| 普通视频 | 4:3（1 张） | `1440×1080`（4:3） | PNG / JPEG | `npm run cover -- <id>` → `out/covers/<id>_cover_4x3.png` |
+| 课程 | 横版封面（1 张） | 建议 ≥ `1146×717`，最低 ≥ `960×600`（16:10） | PNG / JPEG，≤ 5 MB | 在 `src/Root.tsx` 注册 `<Still>` 后用 `npx remotion still` 渲染 |
+| 课程 | 竖版封面（1 张） | 建议 `412×550`（约 3:4） | PNG / JPEG，≤ 5 MB | 在 `src/Root.tsx` 注册 `<Still>` 后用 `npx remotion still` 渲染 |
+
+- 课程竖版封面不可直接横图裁切，需按竖构图单独排版。
+- 课程封面导出后检查单张体积 ≤ 5 MB；PNG 超限时改用 `--image-format=jpeg` 导出。
 
 ## 可选素材约定（按需放入，缺省自动降级）
 
