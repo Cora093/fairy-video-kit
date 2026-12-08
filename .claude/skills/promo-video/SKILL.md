@@ -63,7 +63,7 @@ description: >-
 
 ## Fairy 配音合成（参考流程）
 
-仓库内置精选 Fairy 参考干声与声纹均值基准（`voice/fairy/`，目录清单见 `voice/fairy/refs.json`）以及参考合成脚本 `scripts/tts_qwen3.py`。
+仓库内置精选 Fairy 参考干声与声纹均值基准（`voice/fairy/`，目录清单见 `voice/fairy/refs.json`）以及参考合成脚本 `scripts/tts_qwen3.py`。本机存在 `voice/fairy-local/refs.json`（不入库，格式相同）时，脚本优先使用该目录，运行日志的「参考音频」一行会显示所用目录。
 
 - **推荐模型**：
   - 首选：`Qwen/Qwen3-TTS-12Hz-1.7B-Base`（零样本中文克隆效果最佳，推荐 NVIDIA GPU）。
@@ -79,7 +79,7 @@ description: >-
   ```bash
   python scripts/tts_qwen3.py <id>                 # 合成全部缺失台词，输出到 public/videos/<id>/vo/ 并刷新 voManifest.json
   python scripts/tts_qwen3.py <id> d01 d02         # 仅重录指定台词（自动覆盖旧文件）
-  python scripts/tts_qwen3.py <id> --ref r2 --n 5  # 切换参考风格（r0~r3），每句抽 5 版按声纹相似度挑最佳
+  python scripts/tts_qwen3.py <id> --ref r2 --n 5  # 切换参考风格（键名见所用目录的 refs.json），每句抽 5 版按声纹相似度挑最佳
   ```
   - 模型查找顺序：`--model` 参数 > 环境变量 `QWEN_TTS_MODEL` > 本地 `models/Qwen3-TTS-12Hz-1.7B-Base` > 自动拉取 `Qwen/Qwen3-TTS-12Hz-1.7B-Base`。
   - 遇到读音不准或停顿生硬时，在 `lines.json` 对应句加 `tts` 字段改写读法（字幕和 `sayAt` 仍按 `text`），再按台词 id 单句重录。

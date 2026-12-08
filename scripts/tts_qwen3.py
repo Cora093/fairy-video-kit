@@ -29,7 +29,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VOICE_DIR = ROOT / "voice" / "fairy"
+# 本机放了 voice/fairy-local/refs.json（不入库，格式同 voice/fairy/）时优先使用，否则用仓库内置参考干声
+LOCAL_VOICE_DIR = ROOT / "voice" / "fairy-local"
+VOICE_DIR = LOCAL_VOICE_DIR if (LOCAL_VOICE_DIR / "refs.json").exists() else ROOT / "voice" / "fairy"
 DEFAULT_MODEL_ID = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
 LOCAL_MODEL_DIR = ROOT / "models" / "Qwen3-TTS-12Hz-1.7B-Base"
 
@@ -48,7 +50,7 @@ def parse_args() -> argparse.Namespace:
             "默认依次尝试：$QWEN_TTS_MODEL -> ./models/Qwen3-TTS-12Hz-1.7B-Base -> Qwen/Qwen3-TTS-12Hz-1.7B-Base"
         ),
     )
-    p.add_argument("--ref", default=None, help="内置参考干声键名（见 voice/fairy/refs.json，默认 r0）")
+    p.add_argument("--ref", default=None, help="参考干声键名（见 voice/fairy-local/ 或 voice/fairy/ 的 refs.json，默认 r0）")
     p.add_argument("--ref-audio", default=None, help="自定义参考音频路径（覆盖 --ref，需配合 --ref-text）")
     p.add_argument("--ref-text", default=None, help="自定义参考音频对应的文本")
     p.add_argument("--n", type=int, default=3, help="每句生成候选版数，取声纹相似度最佳的一版（默认 3）")
@@ -188,7 +190,7 @@ def main() -> None:
         "subtalker_top_p": args.top_p,
     }
 
-    print(f"参考音频：{ref_audio.name}，待合成 {len(pending)}/{len(targets)} 句，每句抽 {args.n} 版", flush=True)
+    print(f"参考音频：{ref_audio.parent.name}/{ref_audio.name}，待合成 {len(pending)}/{len(targets)} 句，每句抽 {args.n} 版", flush=True)
     for ln in pending:
         text = ln.get("tts") or ln["text"]
         # 12Hz 编码长度上限保护：每字 0.45s + 3s 余量，避免异常停不下来

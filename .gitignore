@@ -18,3 +18,6 @@ public/bgm/
 public/avatars/
 public/videos/*/vo/
 public/videos/*/clips/
+
+# 本机 Fairy 参考干声（格式同 voice/fairy/，见 README 外置素材表）
+voice/fairy-local/
