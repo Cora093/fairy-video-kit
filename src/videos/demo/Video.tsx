@@ -8,7 +8,8 @@ import { Subtitle } from '../../kit/Subtitle';
 import { ClipWindow, OutroScene, SceneFade, SceneTitle, Sfx, Tag } from '../../kit/scene';
 import { linesOf, sceneOf, talkAt } from '../../kit/timeline';
 import { findAudioIn, findVoFile, resolveStaticFile } from '../../kit/assets';
-import { EYE_POS, KEYWORDS, sayAt, timeline } from './data';
+import { useLayout } from '../../kit/layout';
+import { EYE_POS, KEYWORDS, STAGE, sayAt, timeline } from './data';
 
 /**
  * 默认主题极简示例（约 12 秒）：
@@ -38,6 +39,9 @@ function resolveBgm(bgm: string): { src: string; kind: 'custom' | 'synth' } | nu
 
 export const DemoVideo: React.FC<DemoProps> = ({ bgm = 'auto', outro: outroMode = 'dark', speaker = 'FAIRY', voBadge = '' }) => {
   const frame = useCurrentFrame();
+  const L = useLayout();
+  const S = STAGE[L.orient];
+  const eyes = EYE_POS[L.orient];
   const tl = timeline;
   const intro = sceneOf(tl, 'intro');
   const showcase = sceneOf(tl, 'showcase');
@@ -48,15 +52,15 @@ export const DemoVideo: React.FC<DemoProps> = ({ bgm = 'auto', outro: outroMode 
 
   const light = outroMode === 'light' && frame >= outro.from;
   const wipe = interpolate(frame, [outro.from, outro.from + 30], [0, 1], { ...clamp, easing: ease });
-  const wipeX = wipe * 2600 - 340;
+  const wipeX = wipe * (L.W + 900) - 340;
 
   // 电子瞳走位
-  let eye = EYE_POS.intro;
+  let eye = eyes.intro;
   for (let i = 0; i < tl.scenes.length; i++) {
     const s = tl.scenes[i];
     if (frame >= s.from) {
-      const prev = EYE_POS[tl.scenes[Math.max(0, i - 1)].id];
-      const cur = EYE_POS[s.id];
+      const prev = eyes[tl.scenes[Math.max(0, i - 1)].id];
+      const cur = eyes[s.id];
       const p = interpolate(frame, [s.from, s.from + 30], [0, 1], { ...clamp, easing: ease });
       eye = { x: prev.x + (cur.x - prev.x) * p, y: prev.y + (cur.y - prev.y) * p, size: prev.size + (cur.size - prev.size) * p };
     }
@@ -88,14 +92,16 @@ export const DemoVideo: React.FC<DemoProps> = ({ bgm = 'auto', outro: outroMode 
       )}
 
       {/* 00 开场：斜切面板 + 主题标题 */}
-      {frame < intro.to + 8 && panelReveal > 0 && <SlantPanel cx={960} cy={490} w={980} h={660} reveal={panelReveal} />}
+      {frame < intro.to + 8 && panelReveal > 0 && (
+        <SlantPanel cx={S.panel.cx} cy={S.panel.cy} w={S.panel.w} h={S.panel.h} reveal={panelReveal} />
+      )}
       {titleIn > 0 && frame < intro.to && (
         <div
           style={{
             position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 710,
+            left: L.margin,
+            right: L.margin,
+            top: S.openingTitle.top,
             textAlign: 'center',
             opacity: Math.min(titleIn, titleOut),
             transform: `scale(${0.84 + 0.16 * titleIn})`,
@@ -104,7 +110,7 @@ export const DemoVideo: React.FC<DemoProps> = ({ bgm = 'auto', outro: outroMode 
           <span
             style={{
               fontFamily: FF.sans,
-              fontSize: 78,
+              fontSize: S.openingTitle.size,
               fontWeight: 900,
               color: FC.white,
               letterSpacing: 6,
@@ -124,14 +130,14 @@ export const DemoVideo: React.FC<DemoProps> = ({ bgm = 'auto', outro: outroMode 
             src="videos/demo/clips/preview.mp4"
             frame={frame - showcase.from}
             at={12}
-            x={760}
-            y={180}
-            w={1000}
+            x={S.clip.x}
+            y={S.clip.y}
+            w={S.clip.w}
             label="实机片段窗口"
           />
-          <Tag text="实机按需放" x={920} y={810} frame={frame - showcase.from} at={d02.from - showcase.from + sayAt('d02', '实机画面')} accent={FC.cyan} />
-          <Tag text="配音通用" x={1260} y={810} frame={frame - showcase.from} at={d02.from - showcase.from + sayAt('d02', '配音')} accent={FC.accent} />
-          <Tag text="底乐自动回退" x={1600} y={810} frame={frame - showcase.from} at={d02.from - showcase.from + sayAt('d02', '底乐')} accent={FC.cyan} />
+          <Tag text="实机按需放" x={S.tags.x[0]} y={S.tags.y} frame={frame - showcase.from} at={d02.from - showcase.from + sayAt('d02', '实机画面')} accent={FC.cyan} />
+          <Tag text="配音通用" x={S.tags.x[1]} y={S.tags.y} frame={frame - showcase.from} at={d02.from - showcase.from + sayAt('d02', '配音')} accent={FC.accent} />
+          <Tag text="底乐自动回退" x={S.tags.x[2]} y={S.tags.y} frame={frame - showcase.from} at={d02.from - showcase.from + sayAt('d02', '底乐')} accent={FC.cyan} />
           <Sfx at={d02.from - showcase.from + sayAt('d02', '实机画面')} file="ping" volume={0.45} />
         </SceneFade>
       </Sequence>
@@ -153,7 +159,7 @@ export const DemoVideo: React.FC<DemoProps> = ({ bgm = 'auto', outro: outroMode 
       <div style={{ position: 'absolute', left: eye.x, top: eye.y, transform: 'translate(-50%, -50%)' }}>
         <FairyEye frame={frame} size={eye.size} power={power} squint={squint} talk={talk} glow={light ? 0.7 : 1} />
       </div>
-      <CyberBurst frame={frame - squintAt - 4} x={960} y={340} />
+      <CyberBurst frame={frame - squintAt - 4} x={S.burst.x} y={S.burst.y} />
 
       {/* 字幕 */}
       {tl.lines.map((l) => (
@@ -167,8 +173,8 @@ export const DemoVideo: React.FC<DemoProps> = ({ bgm = 'auto', outro: outroMode 
         <div
           style={{
             position: 'absolute',
-            right: 88,
-            top: 84,
+            right: S.voBadge.right,
+            top: S.voBadge.top,
             fontFamily: FF.sans,
             fontSize: 18,
             fontWeight: 700,

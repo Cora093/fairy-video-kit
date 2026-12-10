@@ -5,7 +5,7 @@ import { FC, FF } from '../../kit/theme';
 import { FairyStage } from '../../kit/FairyStage';
 import { FairyEye } from '../../kit/FairyEye';
 
-export type CoverAspect = '16:9' | '4:3';
+export type CoverAspect = '16:9' | '4:3' | '9:16';
 export type CoverProps = {
   aspect: CoverAspect;
   titleTop?: string;
@@ -15,6 +15,7 @@ export type CoverProps = {
 export const COVER_SIZE: Record<CoverAspect, { width: number; height: number }> = {
   '16:9': { width: 1920, height: 1080 },
   '4:3': { width: 1440, height: 1080 },
+  '9:16': { width: 1080, height: 1920 },
 };
 
 const F = 600;
@@ -37,6 +38,12 @@ const LAYOUT: Record<
     title: { x: 74, y: 140, top: 180, main: 280 },
     eye: { x: 1180, y: 400, size: 340 },
     tags: { x: 90, y: 850, size: 50, gap: 20 },
+  },
+  // 竖版：眼睛在上、标题在下、标签压底，避开平台底部的时长角标
+  '9:16': {
+    title: { x: 60, y: 1035, top: 200, main: 292 },
+    eye: { x: 540, y: 600, size: 620 },
+    tags: { x: 60, y: 1630, size: 52, gap: 18 },
   },
 };
 
@@ -93,7 +100,17 @@ export const Cover: React.FC<CoverProps> = ({
           <Big text={titleMain} size={L.title.main} color={FC.accent} spacing={8} />
         </div>
       </div>
-      <div style={{ position: 'absolute', left: L.tags.x, top: L.tags.y, display: 'flex', gap: L.tags.gap }}>
+      <div
+        style={{
+          position: 'absolute',
+          left: L.tags.x,
+          top: L.tags.y,
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: L.tags.gap,
+          maxWidth: COVER_SIZE[aspect].width - L.tags.x * 2,
+        }}
+      >
         {tags.map((t, i) => (
           <Chip key={t} text={t} bg={i % 2 ? '#2741D9' : FC.accent} color={i % 2 ? FC.white : INK} size={L.tags.size} />
         ))}

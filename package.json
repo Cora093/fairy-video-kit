@@ -10,7 +10,8 @@
     "frames": "tsx scripts/frames.mts",
     "render": "node scripts/render.mjs video",
     "stills": "node scripts/render.mjs stills",
-    "cover": "node scripts/render.mjs cover"
+    "cover": "node scripts/render.mjs cover",
+    "guide": "node scripts/render.mjs guide"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
