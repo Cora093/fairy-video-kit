@@ -1,6 +1,7 @@
 import React from 'react';
 import { interpolate, random, spring, Easing } from 'remotion';
 import { FC, FF, FPS } from './theme';
+import { useLayout } from './layout';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
@@ -91,44 +92,50 @@ export const TerminalStamp: React.FC<{ frame: number; x: number; y: number; main
 };
 
 /** 顶部步骤胶囊：标明当前流程位置 */
-export const StepCapsule: React.FC<{ steps: string[]; active: number; opacity: number }> = ({ steps, active, opacity }) => (
-  <div style={{ position: 'absolute', top: 92, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity }}>
-    <div
-      style={{
-        display: 'flex',
-        gap: 6,
-        padding: 6,
-        borderRadius: 999,
-        background: 'rgba(12,22,64,0.72)',
-        border: '1px solid rgba(143,184,255,0.35)',
-        backdropFilter: 'blur(8px)',
-      }}
-    >
-      {steps.map((s, i) => {
-        const on = i === active;
-        const done = i < active;
-        return (
-          <div
-            key={s}
-            style={{
-              fontFamily: FF.sans,
-              fontSize: 22,
-              fontWeight: 700,
-              padding: '8px 22px',
-              borderRadius: 999,
-              color: on ? FC.night : done ? FC.cyan : 'rgba(190,210,255,0.6)',
-              background: on ? FC.cyan : 'transparent',
-              boxShadow: on ? `0 0 18px ${FC.cyan}` : 'none',
-            }}
-          >
-            <span style={{ fontFamily: FF.mono, marginRight: 8, opacity: 0.8 }}>{String(i + 1).padStart(2, '0')}</span>
-            {s}
-          </div>
-        );
-      })}
+export const StepCapsule: React.FC<{ steps: string[]; active: number; opacity: number }> = ({ steps, active, opacity }) => {
+  const L = useLayout();
+  return (
+    <div style={{ position: 'absolute', top: L.capsule.top, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          gap: 6,
+          padding: 6,
+          borderRadius: L.orient === 'portrait' ? 28 : 999,
+          background: 'rgba(12,22,64,0.72)',
+          border: '1px solid rgba(143,184,255,0.35)',
+          backdropFilter: 'blur(8px)',
+          maxWidth: L.W - L.margin * 2,
+        }}
+      >
+        {steps.map((s, i) => {
+          const on = i === active;
+          const done = i < active;
+          return (
+            <div
+              key={s}
+              style={{
+                fontFamily: FF.sans,
+                fontSize: L.capsule.size,
+                fontWeight: 700,
+                padding: `${L.capsule.size * 0.36}px ${L.capsule.size}px`,
+                borderRadius: 999,
+                color: on ? FC.night : done ? FC.cyan : 'rgba(190,210,255,0.6)',
+                background: on ? FC.cyan : 'transparent',
+                boxShadow: on ? `0 0 18px ${FC.cyan}` : 'none',
+              }}
+            >
+              <span style={{ fontFamily: FF.mono, marginRight: 8, opacity: 0.8 }}>{String(i + 1).padStart(2, '0')}</span>
+              {s}
+            </div>
+          );
+        })}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 /** 官方风格斜切分格面板（蓝色径向渐变 + 像素扫描纹理） */
 export const SlantPanel: React.FC<{

@@ -1,6 +1,7 @@
 import React from 'react';
 import { AbsoluteFill, random } from 'remotion';
 import { FC, FF } from './theme';
+import { useLayout } from './layout';
 
 /**
  * H.D.D. 双模舞台：暗模（深空钴蓝 + CRT 扫描线）/ 浅模（冷白工程网格）
@@ -27,6 +28,7 @@ export const FairyStage: React.FC<FairyStageProps> = ({
 }) => {
   const dark = mode === 'dark';
   const ink = dark ? 'rgba(170,200,255,' : 'rgba(30,50,110,';
+  const L = useLayout();
 
   return (
     <AbsoluteFill style={{ background: dark ? FC.night : FC.paper, overflow: 'hidden' }}>
@@ -67,22 +69,23 @@ export const FairyStage: React.FC<FairyStageProps> = ({
         </>
       )}
 
-      <Particles frame={frame} dark={dark} />
-      <Hud frame={frame} dark={dark} topLeft={hudTopLeft} topRight={hudTopRight} bottomLeft={hudBottomLeft} />
+      <Particles frame={frame} dark={dark} W={L.W} H={L.H} />
+      <Hud frame={frame} dark={dark} topLeft={hudTopLeft} topRight={hudTopRight} bottomLeft={hudBottomLeft} inset={L.hud.inset} size={L.hud.size} />
     </AbsoluteFill>
   );
 };
 
-const Particles: React.FC<{ frame: number; dark: boolean }> = ({ frame, dark }) => {
+const Particles: React.FC<{ frame: number; dark: boolean; W: number; H: number }> = ({ frame, dark, W, H }) => {
   const color = dark ? '#AFC8FF' : '#3A4E8C';
+  const span = H + 100;
   return (
     <>
       {new Array(24).fill(0).map((_, i) => {
-        const x0 = random(`px${i}`) * 1920;
-        const y0 = random(`py${i}`) * 1080;
+        const x0 = random(`px${i}`) * W;
+        const y0 = random(`py${i}`) * H;
         const vy = 0.18 + random(`pv${i}`) * 0.35;
         const vx = (random(`pw${i}`) - 0.5) * 0.12;
-        const y = (((y0 - frame * vy) % 1180) + 1180) % 1180 - 50;
+        const y = (((y0 - frame * vy) % span) + span) % span - 50;
         const x = x0 + frame * vx;
         const kind = i % 3;
         let opacity = 0.12 + random(`po${i}`) * 0.16;
@@ -107,35 +110,39 @@ const Particles: React.FC<{ frame: number; dark: boolean }> = ({ frame, dark }) 
   );
 };
 
-const Hud: React.FC<{ frame: number; dark: boolean; topLeft: string; topRight: string; bottomLeft: string }> = ({
-  frame,
-  dark,
-  topLeft,
-  topRight,
-  bottomLeft,
-}) => {
+const Hud: React.FC<{
+  frame: number;
+  dark: boolean;
+  topLeft: string;
+  topRight: string;
+  bottomLeft: string;
+  inset: number;
+  size: number;
+}> = ({ frame, dark, topLeft, topRight, bottomLeft, inset, size }) => {
   const c = dark ? 'rgba(190,210,255,0.55)' : 'rgba(20,35,80,0.55)';
   const sec = frame / 60;
   const mm = String(Math.floor(sec / 60)).padStart(2, '0');
   const ss = String(Math.floor(sec % 60)).padStart(2, '0');
   const tc = `T+${mm}:${ss}.${String(Math.floor((sec % 1) * 100)).padStart(2, '0')}`;
-  const label: React.CSSProperties = { position: 'absolute', fontFamily: FF.mono, fontSize: 15, letterSpacing: 2, color: c };
+  const label: React.CSSProperties = { position: 'absolute', fontFamily: FF.mono, fontSize: size, letterSpacing: 2, color: c };
+  const arm = Math.round(inset * 0.85);
+  const text = inset + arm;
   const bracket = (style: React.CSSProperties) => (
-    <div style={{ position: 'absolute', width: 34, height: 34, borderColor: c, borderStyle: 'solid', borderWidth: 0, ...style }} />
+    <div style={{ position: 'absolute', width: arm, height: arm, borderColor: c, borderStyle: 'solid', borderWidth: 0, ...style }} />
   );
   const dotOn = Math.floor(frame / 30) % 2 === 0;
   return (
     <>
-      {bracket({ left: 40, top: 40, borderLeftWidth: 2, borderTopWidth: 2 })}
-      {bracket({ right: 40, top: 40, borderRightWidth: 2, borderTopWidth: 2 })}
-      {bracket({ left: 40, bottom: 40, borderLeftWidth: 2, borderBottomWidth: 2 })}
-      {bracket({ right: 40, bottom: 40, borderRightWidth: 2, borderBottomWidth: 2 })}
-      <div style={{ ...label, left: 88, top: 50 }}>{topLeft}</div>
-      <div style={{ ...label, right: 88, top: 50 }}>
+      {bracket({ left: inset, top: inset, borderLeftWidth: 2, borderTopWidth: 2 })}
+      {bracket({ right: inset, top: inset, borderRightWidth: 2, borderTopWidth: 2 })}
+      {bracket({ left: inset, bottom: inset, borderLeftWidth: 2, borderBottomWidth: 2 })}
+      {bracket({ right: inset, bottom: inset, borderRightWidth: 2, borderBottomWidth: 2 })}
+      <div style={{ ...label, left: text, top: inset + size * 0.66 }}>{topLeft}</div>
+      <div style={{ ...label, right: text, top: inset + size * 0.66 }}>
         {topRight} <span style={{ color: dotOn ? FC.cyan : c }}>●</span> ONLINE
       </div>
-      <div style={{ ...label, left: 88, bottom: 52 }}>{bottomLeft}</div>
-      <div style={{ ...label, right: 88, bottom: 52 }}>{tc}</div>
+      <div style={{ ...label, left: text, bottom: inset + size * 0.8 }}>{bottomLeft}</div>
+      <div style={{ ...label, right: text, bottom: inset + size * 0.8 }}>{tc}</div>
     </>
   );
 };

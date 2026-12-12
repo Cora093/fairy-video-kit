@@ -2,6 +2,7 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, interpolate, random, spring, staticFile, Easing } from 'remotion';
 import { FC, accentA, FF, FPS } from './theme';
+import { useLayout } from './layout';
 import { resolveStaticFile } from './assets';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
@@ -44,13 +45,15 @@ export const SceneTitle: React.FC<{ frame: number; index: string; title: string;
 }) => {
   const p = interpolate(frame, [4, 22], [0, 1], { ...clamp, easing: outCubic });
   const bar = interpolate(frame, [0, 16], [0, 1], { ...clamp, easing: outCubic });
+  const L = useLayout();
+  const t = L.title;
   return (
-    <div style={{ position: 'absolute', left: 120, top: 150, opacity: p, transform: `translateX(${(1 - p) * -40}px)` }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+    <div style={{ position: 'absolute', left: t.x, top: t.y, opacity: p, transform: `translateX(${(1 - p) * -40}px)` }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: t.gap }}>
         <div
           style={{
             fontFamily: FF.mono,
-            fontSize: 20,
+            fontSize: t.indexSize,
             fontWeight: 800,
             color: FC.night,
             background: FC.cyan,
@@ -60,12 +63,12 @@ export const SceneTitle: React.FC<{ frame: number; index: string; title: string;
         >
           {index}
         </div>
-        <div style={{ height: 3, width: 120 * bar, background: FC.cyan }} />
+        <div style={{ height: 3, width: t.barW * bar, background: FC.cyan }} />
       </div>
       <div
         style={{
           fontFamily: FF.sans,
-          fontSize: 64,
+          fontSize: t.size,
           fontWeight: 900,
           color: light ? FC.ink : FC.white,
           marginTop: 14,
@@ -75,7 +78,16 @@ export const SceneTitle: React.FC<{ frame: number; index: string; title: string;
       >
         {title}
       </div>
-      <div style={{ fontFamily: FF.mono, fontSize: 18, letterSpacing: 5, color: light ? FC.inkMuted : 'rgba(190,210,255,0.7)', marginTop: 6 }}>
+      <div
+        style={{
+          fontFamily: FF.mono,
+          fontSize: t.subSize,
+          letterSpacing: L.orient === 'portrait' ? 4 : 5,
+          color: light ? FC.inkMuted : 'rgba(190,210,255,0.7)',
+          marginTop: 6,
+          maxWidth: L.W - t.x * 2,
+        }}
+      >
         {sub}
       </div>
     </div>
@@ -200,11 +212,8 @@ export const OpenScene: React.FC<
     badges?: string[];
   }
 > = ({ frame, dur, index = '06', items = [], title = '开放 · 协作', sub = 'OPEN & COLLABORATIVE', badges }) => {
-  const cols = 11;
-  const size = 76;
-  const gap = 10;
-  const ox = 790;
-  const oy = 190;
+  const L = useLayout();
+  const { cols, size, gap, x: ox, y: oy, badgeSize } = L.wall;
   const rows = Math.max(1, Math.ceil(items.length / cols));
   const badgeList = badges ?? ['开源共建', ...(items.length ? [`${items.length} 位贡献者`] : [])];
   return (
@@ -261,7 +270,18 @@ export const OpenScene: React.FC<
           </div>
         );
       })}
-      <div style={{ position: 'absolute', left: ox, top: oy + rows * (size + gap) + 26, display: 'flex', gap: 18 }}>
+      <div
+        style={{
+          position: 'absolute',
+          ...(L.orient === 'portrait'
+            ? { left: L.margin, right: L.margin, justifyContent: 'center' }
+            : { left: ox, maxWidth: L.W - ox - L.margin }),
+          top: oy + rows * (size + gap) + (L.orient === 'portrait' ? 44 : 26),
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: L.orient === 'portrait' ? 12 : 18,
+        }}
+      >
         {badgeList.map((b, i) => {
           const s = spring({ frame: frame - 30 - i * 10, fps: FPS, config: { damping: 14, stiffness: 160 } });
           return (
@@ -269,11 +289,11 @@ export const OpenScene: React.FC<
               key={b}
               style={{
                 fontFamily: FF.sans,
-                fontSize: 32,
+                fontSize: badgeSize,
                 fontWeight: 900,
                 color: i === 0 ? FC.night : FC.white,
                 background: i === 0 ? FC.accent : '#2741D9',
-                padding: '10px 26px',
+                padding: `${badgeSize * 0.3}px ${badgeSize * 0.8}px`,
                 transform: `skewX(-8deg) scale(${s})`,
               }}
             >
@@ -310,6 +330,9 @@ export const OutroScene: React.FC<
 }) => {
   const ink = dark ? FC.white : FC.ink;
   const mark = dark ? FC.accent : '#2741D9';
+  const L = useLayout();
+  const O = L.outro;
+  const sloganSize = O.titleSize - 4;
   const l0 = lines[0];
   const l1 = lines[1] ?? lines[0];
   const hasSlogan = lines.length >= 2 && (sloganTop || sloganBottom);
@@ -325,9 +348,9 @@ export const OutroScene: React.FC<
         <div
           style={{
             position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 640,
+            left: L.margin,
+            right: L.margin,
+            top: O.sloganTop,
             textAlign: 'center',
             opacity: slogan * sloganOut,
             transform: `translateY(${(1 - slogan) * 30}px)`,
@@ -336,8 +359,8 @@ export const OutroScene: React.FC<
             color: ink,
           }}
         >
-          <div style={{ fontSize: 72, letterSpacing: 4 }}>{sloganTop}</div>
-          <div style={{ fontSize: 72, letterSpacing: 4, marginTop: 6 }}>{sloganBottom}</div>
+          <div style={{ fontSize: sloganSize, letterSpacing: 4 }}>{sloganTop}</div>
+          <div style={{ fontSize: sloganSize, letterSpacing: 4, marginTop: 6 }}>{sloganBottom}</div>
         </div>
       )}
 
@@ -345,9 +368,9 @@ export const OutroScene: React.FC<
         <div
           style={{
             position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 600,
+            left: L.margin,
+            right: L.margin,
+            top: O.cardTop,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -355,22 +378,32 @@ export const OutroScene: React.FC<
             transform: `translateY(${(1 - card) * 30}px)`,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: O.stacked ? 'column' : 'row',
+              alignItems: 'center',
+              gap: O.stacked ? 22 : 28,
+            }}
+          >
             {resolvedLogo ? (
-              <Img src={resolvedLogo} style={{ width: 112, height: 112, borderRadius: 26, boxShadow: '0 10px 30px rgba(20,40,120,0.25)' }} />
+              <Img
+                src={resolvedLogo}
+                style={{ width: O.logoSize, height: O.logoSize, borderRadius: O.logoSize * 0.23, boxShadow: '0 10px 30px rgba(20,40,120,0.25)' }}
+              />
             ) : (
               <div
                 style={{
-                  width: 96,
-                  height: 96,
-                  borderRadius: 24,
+                  width: O.logoSize * 0.86,
+                  height: O.logoSize * 0.86,
+                  borderRadius: O.logoSize * 0.21,
                   background: `linear-gradient(145deg, ${FC.panelCore}, ${FC.panelEdge})`,
                   boxShadow: `0 0 0 2px ${FC.cyan}, 0 12px 32px rgba(20,40,120,0.45)`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontFamily: FF.mono,
-                  fontSize: 40,
+                  fontSize: O.logoSize * 0.36,
                   fontWeight: 900,
                   color: FC.white,
                 }}
@@ -378,23 +411,41 @@ export const OutroScene: React.FC<
                 {title.slice(0, 1)}
               </div>
             )}
-            <div>
-              <div style={{ fontFamily: FF.sans, fontSize: 76, fontWeight: 900, color: ink, letterSpacing: 2, lineHeight: 1.1 }}>{title}</div>
-              <div style={{ fontFamily: FF.mono, fontSize: 22, letterSpacing: 4, color: dark ? 'rgba(200,220,255,0.7)' : FC.inkMuted, marginTop: 8 }}>
+            <div style={{ textAlign: O.stacked ? 'center' : 'left' }}>
+              <div style={{ fontFamily: FF.sans, fontSize: O.titleSize, fontWeight: 900, color: ink, letterSpacing: 2, lineHeight: 1.1 }}>{title}</div>
+              <div
+                style={{
+                  fontFamily: FF.mono,
+                  fontSize: O.subSize,
+                  letterSpacing: 4,
+                  color: dark ? 'rgba(200,220,255,0.7)' : FC.inkMuted,
+                  marginTop: 8,
+                  maxWidth: L.W - L.margin * 2,
+                }}
+              >
                 {subtitle}
               </div>
             </div>
           </div>
           {pills.length > 0 && (
-            <div style={{ display: 'flex', gap: 16, marginTop: 34 }}>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: O.stacked ? 12 : 16,
+                marginTop: O.stacked ? 30 : 34,
+                maxWidth: L.W - L.margin * 2,
+              }}
+            >
               {pills.map((t, i) => (
                 <div
                   key={t}
                   style={{
                     fontFamily: FF.sans,
-                    fontSize: 26,
+                    fontSize: O.pillsSize,
                     fontWeight: 800,
-                    padding: '10px 24px',
+                    padding: `${O.pillsSize * 0.38}px ${O.pillsSize * 0.92}px`,
                     borderRadius: 999,
                     color: i === 0 ? (dark ? '#0B1452' : FC.white) : ink,
                     background: i === 0 ? mark : dark ? 'rgba(143,184,255,0.10)' : 'rgba(39,65,217,0.08)',
@@ -421,14 +472,18 @@ export const ClipWindow: React.FC<{
   y: number;
   w: number;
   label: string;
+  /** 窗口高宽比，默认 9/16（16:9 素材）；传 1 可做方形窗 */
+  ratio?: number;
   /** 标签放右下角（录像左下角有调试日志时用） */
   labelRight?: boolean;
   children?: React.ReactNode;
-}> = ({ src, frame, at, x, y, w, label, labelRight, children }) => {
+}> = ({ src, frame, at, x, y, w, label, ratio, labelRight, children }) => {
+  const L = useLayout();
   if (frame < at) return null;
   const s = spring({ frame: frame - at, fps: FPS, config: { damping: 18, stiffness: 120 } });
   const clipSrc = resolveStaticFile(src);
   const clipName = src.split('/').pop() ?? src;
+  const h = w * (ratio ?? L.clip.ratio);
   return (
     <div
       style={{
@@ -436,7 +491,7 @@ export const ClipWindow: React.FC<{
         left: x,
         top: y,
         width: w,
-        height: w * (9 / 16),
+        height: h,
         borderRadius: 14,
         overflow: 'hidden',
         opacity: s,
@@ -447,7 +502,7 @@ export const ClipWindow: React.FC<{
     >
       {clipSrc ? (
         <Sequence from={at} layout="none">
-          <OffthreadVideo src={clipSrc} muted style={{ width: '100%', height: '100%', display: 'block' }} />
+          <OffthreadVideo src={clipSrc} muted style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         </Sequence>
       ) : (
         <div
