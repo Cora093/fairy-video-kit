@@ -273,12 +273,13 @@ export const OpenScene: React.FC<
       <div
         style={{
           position: 'absolute',
-          left: ox,
+          ...(L.orient === 'portrait'
+            ? { left: L.margin, right: L.margin, justifyContent: 'center' }
+            : { left: ox, maxWidth: L.W - ox - L.margin }),
           top: oy + rows * (size + gap) + (L.orient === 'portrait' ? 44 : 26),
           display: 'flex',
           flexWrap: 'wrap',
           gap: L.orient === 'portrait' ? 12 : 18,
-          maxWidth: L.W - ox - L.margin,
         }}
       >
         {badgeList.map((b, i) => {
@@ -501,7 +502,7 @@ export const ClipWindow: React.FC<{
     >
       {clipSrc ? (
         <Sequence from={at} layout="none">
-          <OffthreadVideo src={clipSrc} muted style={{ width: '100%', height: '100%', display: 'block' }} />
+          <OffthreadVideo src={clipSrc} muted style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         </Sequence>
       ) : (
         <div

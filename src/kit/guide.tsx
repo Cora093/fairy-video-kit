@@ -28,15 +28,15 @@ const Label: React.FC<{ text: string; color: string; style?: React.CSSProperties
 
 const Rule: React.FC<{ n: string; children: React.ReactNode }> = ({ n, children }) => (
   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
-    <div style={{ ...chip, fontSize: 14, color: FC.night, background: FC.accent, border: 'none', padding: '3px 7px' }}>{n}</div>
-    <div style={{ fontFamily: FF.sans, fontSize: 19, fontWeight: 600, color: 'rgba(214,228,255,0.92)', lineHeight: 1.5, maxWidth: 800 }}>{children}</div>
+    <div style={{ ...chip, fontSize: 13, color: FC.night, background: FC.accent, border: 'none', padding: '3px 7px', marginTop: 1 }}>{n}</div>
+    <div style={{ fontFamily: FF.sans, fontSize: 17, fontWeight: 600, color: 'rgba(214,228,255,0.92)', lineHeight: 1.5, maxWidth: 720 }}>{children}</div>
   </div>
 );
 
 export const SafeAreaGuide: React.FC = () => {
-  // 左：录制端 16:9 框
-  const lx = 80;
-  const ly = 190;
+  // 左：录制端 16:9 框；右：成片端 9:16 框（总宽 1050 + 150 + 360 = 1560，左右各留 180px）
+  const lx = 180;
+  const ly = 224;
   const lw = 1050;
   const lh = (lw * SRC_H) / SRC_W;
   const s = lw / SRC_W;
@@ -51,8 +51,8 @@ export const SafeAreaGuide: React.FC = () => {
   // 右：成片端 9:16 框
   const rw = 360;
   const rh = (rw * 1920) / 1080;
-  const rx = 1230;
-  const ry = 150;
+  const rx = lx + lw + 150;
+  const ry = 188;
   const t = rh / 1920; // 竖屏像素 → 图内像素（面板内相对坐标）
   const band = (y: number) => y * t;
 
@@ -60,15 +60,15 @@ export const SafeAreaGuide: React.FC = () => {
     <AbsoluteFill style={{ background: FC.night }}>
       <FairyStage mode="dark" frame={0} hudBottomLeft="SAFE AREA GUIDE · VIDEO KIT" hudTopRight="VIDEO KIT" />
 
-      <div style={{ position: 'absolute', left: lx, top: 56, fontFamily: FF.sans, fontSize: 44, fontWeight: 900, color: FC.white, letterSpacing: 3 }}>
+      <div style={{ position: 'absolute', left: lx, top: 86, fontFamily: FF.sans, fontSize: 44, fontWeight: 900, color: FC.white, letterSpacing: 3 }}>
         裁切安全区指引
       </div>
-      <div style={{ position: 'absolute', left: lx, top: 118, fontFamily: FF.sans, fontSize: 19, fontWeight: 600, color: 'rgba(190,210,255,0.8)' }}>
+      <div style={{ position: 'absolute', left: lx, top: 146, fontFamily: FF.sans, fontSize: 19, fontWeight: 600, color: 'rgba(190,210,255,0.8)' }}>
         横屏录制的实机片段放进竖屏成片：整幅等比缩到 1080 宽，只占 607px 高；上下由标题与字幕占据。
       </div>
 
       {/* ① 录制端 */}
-      <div style={{ position: 'absolute', left: lx, top: ly - 42, display: 'flex', gap: 12, alignItems: 'center' }}>
+      <div style={{ position: 'absolute', left: lx, top: ly - 40, display: 'flex', gap: 12, alignItems: 'center' }}>
         <Label text="① 录制端" color={FC.cyan} />
         <div style={{ fontFamily: FF.mono, fontSize: 14, color: 'rgba(190,210,255,0.7)' }}>1920×1080 · 60fps · 静音 · 模糊隐私信息</div>
       </div>
@@ -102,7 +102,11 @@ export const SafeAreaGuide: React.FC = () => {
           boxSizing: 'border-box',
         }}
       />
-      <Label text={`竖屏裁切安全区 ${SAFE_COL_W}×${SRC_H}`} color={FC.accent} style={{ position: 'absolute', left: safeL + safeW / 2 - 82, top: ly + 14 }} />
+      <Label
+        text={`竖屏裁切安全区 ${SAFE_COL_W}×${SRC_H}`}
+        color={FC.accent}
+        style={{ position: 'absolute', left: safeL + safeW / 2, top: ly + 14, transform: 'translateX(-50%)' }}
+      />
 
       {/* 中央 60% 第一视觉区 */}
       <div
@@ -124,7 +128,7 @@ export const SafeAreaGuide: React.FC = () => {
         <Label text={`两侧各丢 ${Math.round((SRC_W - SAFE_COL_W) / 2)}px`} color="rgba(190,210,255,0.75)" />
       </div>
       {/* ② 成片端 */}
-      <div style={{ position: 'absolute', left: rx, top: ry - 42, display: 'flex', gap: 10, alignItems: 'center' }}>
+      <div style={{ position: 'absolute', left: rx, top: ry - 40, display: 'flex', gap: 10, alignItems: 'center' }}>
         <Label text="② 成片端" color={FC.cyan} />
         <div style={{ fontFamily: FF.mono, fontSize: 14, color: 'rgba(190,210,255,0.7)' }}>1080×1920</div>
       </div>
@@ -161,9 +165,9 @@ export const SafeAreaGuide: React.FC = () => {
         <div style={{ position: 'absolute', left: 10, top: band(520) + 8, fontFamily: FF.mono, fontSize: 12, fontWeight: 700, color: FC.accent }}>实机 16:9 通栏 1080×607</div>
         <div style={{ position: 'absolute', left: 10, top: band(520) + 30, fontFamily: FF.sans, fontSize: 12, color: 'rgba(255,220,190,0.9)' }}>约 1/3 屏 · 不裁切</div>
 
-        {/* 字幕带 */}
-        <div style={{ position: 'absolute', left: 8, right: 8, top: band(1560), height: band(1700) - band(1560), border: '1.5px dashed rgba(143,184,255,0.5)', boxSizing: 'border-box' }} />
-        <div style={{ position: 'absolute', left: 14, top: band(1564), fontFamily: FF.sans, fontSize: 13, fontWeight: 700, color: 'rgba(190,210,255,0.85)' }}>字幕带 1560–1700</div>
+        {/* 字幕带（对应 PORTRAIT.subtitle.bottom = 300 → 底边 y=1620） */}
+        <div style={{ position: 'absolute', left: 8, right: 8, top: band(1450), height: band(1620) - band(1450), border: '1.5px dashed rgba(143,184,255,0.5)', boxSizing: 'border-box' }} />
+        <div style={{ position: 'absolute', left: 14, top: band(1458), fontFamily: FF.sans, fontSize: 13, fontWeight: 700, color: 'rgba(190,210,255,0.85)' }}>字幕带 1450–1620</div>
 
         {/* 平台 UI 遮挡区 */}
         <div style={{ position: 'absolute', left: 0, right: 0, top: band(1700), bottom: 0, background: 'rgba(255,77,109,0.16)', borderTop: `1.5px dashed ${FC.warn}`, boxSizing: 'border-box' }} />
@@ -172,12 +176,12 @@ export const SafeAreaGuide: React.FC = () => {
       </div>
 
       {/* 规则：两列四则 */}
-      <div style={{ position: 'absolute', left: lx, top: 848, width: 860 }}>
+      <div style={{ position: 'absolute', left: lx, top: 880, width: 760 }}>
         <Rule n="01">画面内文字按源分辨率 ≥48px 写，缩到 1080 宽后才够看成片 27px；更小的一律不要依赖。</Rule>
         <Rule n="02">关键数值、任务进度、UI 判定点放中央 60%，两侧各约 656px 在裁切与缩略预览里会丢。</Rule>
       </div>
-      <div style={{ position: 'absolute', left: 1000, top: 848, width: 840 }}>
-        <Rule n="03">竖屏通栏只占 607px 高（约 1/3 屏）：上方 520px 给标题，下方 800px 给字幕与手势区。</Rule>
+      <div style={{ position: 'absolute', left: lx + 800, top: 880, width: 760 }}>
+        <Rule n="03">竖屏通栏只占 607px 高（约 1/3 屏）：上方 520px 给标题，下方 793px 给字幕与手势区。</Rule>
         <Rule n="04">录 {SRC_W_720}×720 时同规则等比缩小：裁切安全区宽 {SAFE_COL_W_720}px，可读字号线 32px。</Rule>
       </div>
 

@@ -103,7 +103,7 @@ export const StepCapsule: React.FC<{ steps: string[]; active: number; opacity: n
           justifyContent: 'center',
           gap: 6,
           padding: 6,
-          borderRadius: 999,
+          borderRadius: L.orient === 'portrait' ? 28 : 999,
           background: 'rgba(12,22,64,0.72)',
           border: '1px solid rgba(143,184,255,0.35)',
           backdropFilter: 'blur(8px)',

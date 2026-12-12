@@ -37,7 +37,7 @@ description: >-
 
 ### 4. 核对、渲染与收尾
 - 查章节区间与关键词全局帧：`npm run frames -- <id> [lineId:word ...]`。
-- 输出半分辨率核对图到 `out/_check`：`npm run stills -- <id> out/_check <帧1,帧2,...> --dir=h|v`，逐张查看生成图片，确认对位准确、文字清晰、元素无遮挡。双轨时两条都看。
+- 输出半分辨率核对图到 `out/_check`：`npm run stills -- <id> out/_check <帧1,帧2,...> --dir=h|v|both`，逐张查看生成图片，确认对位准确、文字清晰、元素无遮挡。双轨时两条都看。
 - 渲染成品（方向按第 1 步的结论传，不要默认横屏）：
   - 正片：`npm run render -- <id> --dir=h|v|both [备注]` → `out/<标题>_<时间>[_横屏|_竖屏][_<备注>]_原画.mp4` 与 `_预览.mp4`。不传 `--dir` 时会交互提问。
   - 封面：按下方「封面产出要求」对应视频类型输出到 `out/covers/`（普通视频运行 `npm run cover -- <id>`，可用 `--only=16x9|4x3|9x16` 单独出）。
