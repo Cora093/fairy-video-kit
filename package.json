@@ -1,17 +1,18 @@
 {
   "name": "fairy-video-kit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "基于 Remotion 的轻量视频制作框架与默认暗色主题（含工作流 Skill）",
+  "description": "基于 Remotion 的轻量视频制作框架与默认暗色主题（含双轨画幅、单期隔离渲染与工作流 Skill）",
   "scripts": {
-    "studio": "remotion studio src/index.ts",
+    "studio": "node scripts/studio.mjs",
     "typecheck": "tsc --noEmit",
     "vo:sync": "node scripts/sync_vo.mjs",
-    "frames": "tsx scripts/frames.mts",
+    "frames": "tsx --tsconfig tsconfig.json scripts/frames.mts",
     "render": "node scripts/render.mjs video",
     "stills": "node scripts/render.mjs stills",
     "cover": "node scripts/render.mjs cover",
-    "guide": "node scripts/render.mjs guide"
+    "guide": "node scripts/render.mjs guide",
+    "archive:media": "node scripts/archive_media.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

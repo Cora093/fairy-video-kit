@@ -1,31 +1,33 @@
 // 同步一部片子的配音清单（纯 Node + ffmpeg，零 Python 依赖，支持任意 TTS 或真人录音）。
-// 读取 public/videos/<片子id>/vo/<台词id>.(wav|mp3|m4a|ogg|flac|aac)，计算时长与 60fps 响度包络，
-// 写入 src/videos/<片子id>/voManifest.json。缺少音频的句子按 4.5 字/秒估算时长并标记 placeholder。
-// 用法：npm run vo:sync -- <片子id>
+// 自动定位片子源码目录（workspace/episodes/** 或 src/templates/*）与配音目录（media/active/<slug>/vo 或 public/videos/<id>/vo），
+// 计算时长与 60fps 响度包络，写入 <片子目录>/voManifest.json。缺少音频的句子按 4.5 字/秒估算时长并标记 placeholder。
+// 用法：npm run vo:sync -- <片子id> [--content-dir=<目录>] [--media-dir=<目录>]
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { resolveVideo, takeFlags } from './lib/resolve-video.mjs';
 
 const FPS = 60;
 const SR = 24000;
 const HOP = SR / FPS; // 每帧采样点数（400）
 const EXTS = ['.wav', '.mp3', '.m4a', '.ogg', '.flac', '.aac'];
 
-const [video] = process.argv.slice(2);
-if (!video) {
-  console.error('用法：npm run vo:sync -- <片子id>');
+const { flags, rest } = takeFlags(process.argv.slice(2));
+const [videoQuery] = rest;
+if (!videoQuery) {
+  console.error('用法：npm run vo:sync -- <片子id> [--content-dir=<目录>]');
   process.exit(1);
 }
 
-const videoDir = path.resolve('src/videos', video);
-const linesFile = path.join(videoDir, 'lines.json');
+const { video } = resolveVideo(videoQuery, flags);
+const linesFile = path.join(video.videoDir, 'lines.json');
 if (!fs.existsSync(linesFile)) {
   console.error(`找不到 ${linesFile}`);
   process.exit(1);
 }
 
 const lines = JSON.parse(fs.readFileSync(linesFile, 'utf-8'));
-const voDir = path.resolve('public/videos', video, 'vo');
+const voDir = video.mediaRoot ? path.join(video.mediaRoot, 'vo') : video.voWriteDir;
 
 function findAudio(id) {
   if (!fs.existsSync(voDir)) return null;
@@ -91,6 +93,6 @@ const manifest = {
   lines: outLines,
 };
 
-const outFile = path.join(videoDir, 'voManifest.json');
+const outFile = path.join(video.videoDir, 'voManifest.json');
 fs.writeFileSync(outFile, JSON.stringify(manifest), 'utf-8');
-console.log(`${video}: ${real}/${lines.length} 句有音频 -> ${path.relative(process.cwd(), outFile)}`);
+console.log(`${video.slug}: ${real}/${lines.length} 句有音频（voDir=${voDir}）-> ${path.relative(process.cwd(), outFile)}`);

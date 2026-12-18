@@ -14,7 +14,7 @@
   python scripts/tts_qwen3.py demo                    # 为 demo 合成全部缺失台词并刷新 voManifest.json
   python scripts/tts_qwen3.py demo d01 d02            # 重录指定台词（显式指定 id 时自动覆盖）
   python scripts/tts_qwen3.py demo --ref r2 --n 5     # 换参考风格，每句抽 5 版按声纹择优
-  python scripts/tts_qwen3.py demo --model ./models/Qwen3-TTS-12Hz-1.7B-Base
+  python scripts/tts_qwen3.py demo --content-dir ../my-studio
 """
 
 from __future__ import annotations
@@ -36,12 +36,89 @@ DEFAULT_MODEL_ID = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
 LOCAL_MODEL_DIR = ROOT / "models" / "Qwen3-TTS-12Hz-1.7B-Base"
 
 
+def load_local_config() -> dict:
+    cfg_file = ROOT / "config.local.json"
+    if not cfg_file.exists():
+        return {}
+    return json.loads(cfg_file.read_text(encoding="utf-8"))
+
+
+def resolve_path(raw: str | None, default_rel: str) -> Path:
+    val = raw or default_rel
+    p = Path(val)
+    return p.resolve() if p.is_absolute() else (ROOT / p).resolve()
+
+
+def resolve_video_paths(video_query: str, content_dir: Path, media_dir: Path) -> tuple[Path, Path, str]:
+    """解析片子源码目录与默认配音输出目录，兼容 workspace/episodes/**、src/templates/* 与旧 src/videos/*。"""
+    norm = video_query.replace("\\", "/").strip("/")
+    candidates: list[tuple[Path, str, str]] = []
+
+    episodes_base = content_dir / "episodes"
+    if episodes_base.exists():
+        for meta_or_lines in list(episodes_base.rglob("lines.json")):
+            d = meta_or_lines.parent
+            rel = d.relative_to(episodes_base).as_posix()
+            if "_archive/" in f"{rel}/" and "_archive/" not in norm:
+                continue
+            candidates.append((d, "episode", rel))
+
+    templates_base = ROOT / "src" / "templates"
+    if templates_base.exists():
+        for d in templates_base.iterdir():
+            if d.is_dir() and (d / "lines.json").exists():
+                candidates.append((d, "template", d.name))
+
+    legacy_base = ROOT / "src" / "videos"
+    if legacy_base.exists():
+        for d in legacy_base.iterdir():
+            if d.is_dir() and (d / "lines.json").exists():
+                candidates.append((d, "legacy", d.name))
+
+    matched: tuple[Path, str, dict] | None = None
+    for d, kind, rel in candidates:
+        meta_file = d / "meta.json"
+        meta = json.loads(meta_file.read_text(encoding="utf-8")) if meta_file.exists() else {}
+        vid_id = meta.get("id") or d.name
+        aliases = meta.get("aliases") or []
+        if norm in (rel, d.name, vid_id, *aliases):
+            matched = (d, kind, meta)
+            break
+
+    if not matched:
+        sys.exit(f"找不到台本：{video_query}（已搜索 {episodes_base} 与 {templates_base}）")
+
+    vdir, kind, meta = matched
+    slug = vdir.name
+    vid_id = meta.get("id") or slug
+    media_key = meta.get("mediaId") or slug
+
+    # 优先沿用已有 vo 目录，否则写到 media/active/<slug>/vo（公开模板无 media/active 时回落 public/videos/<id>/vo）
+    existing = [
+        media_dir / "active" / media_key / "vo",
+        media_dir / "active" / slug / "vo",
+        media_dir / "active" / vid_id / "vo",
+        ROOT / "public" / "videos" / vid_id / "vo",
+        ROOT / "public" / "videos" / slug / "vo",
+    ]
+    out_dir = next((p for p in existing if p.exists()), None)
+    if out_dir is None:
+        if kind == "template" and not (media_dir / "active").exists():
+            out_dir = ROOT / "public" / "videos" / vid_id / "vo"
+        else:
+            out_dir = media_dir / "active" / media_key / "vo"
+
+    return vdir, out_dir, slug
+
+
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
-        description="按 src/videos/<片子id>/lines.json 用 Qwen3-TTS 批量合成 Fairy 配音。"
+        description="按片子 lines.json 用 Qwen3-TTS 批量合成 Fairy 配音。"
     )
-    p.add_argument("video", help="片子 id（对应 src/videos/<片子id>/）")
+    p.add_argument("video", help="片子 id 或目录名（支持 workspace/episodes/** 与 src/templates/*）")
     p.add_argument("line_ids", nargs="*", help="仅合成指定台词 id（省略则合成全部；指定时自动覆盖旧文件）")
+    p.add_argument("--content-dir", default=None, help="覆盖业务内容仓目录（默认读 FAIRY_CONTENT_DIR / config.local.json / ./workspace）")
+    p.add_argument("--media-dir", default=None, help="覆盖媒体根目录（默认读 FAIRY_MEDIA_DIR / config.local.json / ./media）")
     p.add_argument(
         "--model",
         default=None,
@@ -60,7 +137,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--device", default=None, help="推理设备，如 cuda:0 / cpu（默认有 CUDA 用 cuda:0）")
     p.add_argument("--dtype", choices=["bfloat16", "float16", "float32"], default=None, help="模型精度（默认 CUDA 用 bfloat16，CPU 用 float32）")
     p.add_argument("--overwrite", action="store_true", help="覆盖已存在的 wav 文件")
-    p.add_argument("--out-dir", default=None, help="自定义输出目录（默认 public/videos/<片子id>/vo）")
+    p.add_argument("--out-dir", default=None, help="自定义输出目录（默认自动定位到 media/active/<slug>/vo 或 public/videos/<id>/vo）")
     p.add_argument("--no-sync", action="store_true", help="合成完成后不自动运行 scripts/sync_vo.mjs")
     return p.parse_args()
 
@@ -109,7 +186,12 @@ def main() -> None:
     if args.n < 1:
         sys.exit("--n 必须 >= 1")
 
-    lines_file = ROOT / "src" / "videos" / args.video / "lines.json"
+    cfg = load_local_config()
+    content_dir = resolve_path(args.content_dir or os.environ.get("FAIRY_CONTENT_DIR") or cfg.get("contentDir"), "workspace")
+    media_dir = resolve_path(args.media_dir or os.environ.get("FAIRY_MEDIA_DIR") or cfg.get("mediaDir"), "media")
+    video_dir, default_out, slug = resolve_video_paths(args.video, content_dir, media_dir)
+
+    lines_file = video_dir / "lines.json"
     if not lines_file.exists():
         sys.exit(f"找不到台本：{lines_file}")
     lines = json.loads(lines_file.read_text(encoding="utf-8"))
@@ -118,20 +200,19 @@ def main() -> None:
         by_id = {ln["id"]: ln for ln in lines}
         missing = [i for i in args.line_ids if i not in by_id]
         if missing:
-            sys.exit(f"{args.video} 台本中不存在台词 id：{', '.join(missing)}")
+            sys.exit(f"{slug} 台本中不存在台词 id：{', '.join(missing)}")
         targets = [by_id[i] for i in args.line_ids]
         overwrite = True
     else:
         targets = lines
         overwrite = args.overwrite
 
-    default_out = ROOT / "public" / "videos" / args.video / "vo"
     out_dir = Path(args.out_dir) if args.out_dir else default_out
     out_dir.mkdir(parents=True, exist_ok=True)
 
     pending = [ln for ln in targets if overwrite or not (out_dir / f"{ln['id']}.wav").exists()]
     if not pending:
-        print(f"{args.video}: 目标台词音频已全部存在（加 --overwrite 或指定台词 id 可重新合成）。")
+        print(f"{slug}: 目标台词音频已全部存在（加 --overwrite 或指定台词 id 可重新合成）。")
         return
 
     ref_audio, ref_text, centroid_path = load_reference(args)
@@ -171,7 +252,6 @@ def main() -> None:
         vec = vec.float().cpu().numpy().ravel()
         return vec / (float(np.linalg.norm(vec)) or 1.0)
 
-    # 准备声纹基准（多抽择优时使用）：优先用 Fairy 158 条干声均值向量，维度不匹配时退回当前参考音频
     target_emb = None
     if args.n > 1 and enc_sr:
         ref_wav, ref_sr = sf.read(str(ref_audio), dtype="float32", always_2d=True)
@@ -193,7 +273,6 @@ def main() -> None:
     print(f"参考音频：{ref_audio.parent.name}/{ref_audio.name}，待合成 {len(pending)}/{len(targets)} 句，每句抽 {args.n} 版", flush=True)
     for ln in pending:
         text = ln.get("tts") or ln["text"]
-        # 12Hz 编码长度上限保护：每字 0.45s + 3s 余量，避免异常停不下来
         max_tokens = int((len(text) * 0.45 + 3.0) * 12)
         cands: list[tuple[np.ndarray, int, float, float]] = []
 
@@ -228,7 +307,12 @@ def main() -> None:
     if not args.no_sync and out_dir.resolve() == default_out.resolve():
         node = shutil.which("node")
         if node:
-            subprocess.run([node, str(ROOT / "scripts" / "sync_vo.mjs"), args.video], cwd=str(ROOT), check=True)
+            sync_cmd = [node, str(ROOT / "scripts" / "sync_vo.mjs"), args.video]
+            if args.content_dir:
+                sync_cmd.extend(["--content-dir", args.content_dir])
+            if args.media_dir:
+                sync_cmd.extend(["--media-dir", args.media_dir])
+            subprocess.run(sync_cmd, cwd=str(ROOT), check=True)
         else:
             print(f"提示：未检测到 node，请手动执行 npm run vo:sync -- {args.video}")
 

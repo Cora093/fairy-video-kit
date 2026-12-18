@@ -1,0 +1,30 @@
+{
+  "product": "示例项目",
+  "productEn": "SAMPLE PROJECT",
+  "version": "v1.2.0",
+  "date": "2026.12.04",
+  "cues": {
+    "version": "r01:v1.2.0",
+    "stamp": "r01:发布",
+    "items": "r03:三项更新",
+    "notices": "r03:注意事项"
+  },
+  "routes": [
+    { "who": "新用户", "how": "官网下载完整包", "hint": "example.com/download", "cue": "r02:新用户" },
+    { "who": "老用户", "how": "重启自动更新", "hint": "设置 → 检查更新", "cue": "r02:老用户" }
+  ],
+  "items": [
+    { "scene": "c1", "kind": "new", "title": "定时任务", "desc": "设好时间，到点自动开工", "media": "videos/release/clips/c1.mp4", "cue": "r04:定时任务" },
+    { "scene": "c2", "kind": "improve", "title": "识别提速", "desc": "低配电脑也能流畅运行", "media": "videos/release/shots/c2.png", "cue": "r05:识别速度" },
+    { "scene": "c3", "kind": "fix", "title": "切窗卡住", "desc": "切换窗口后偶发卡住的问题", "media": "videos/release/clips/c3.mp4", "cue": "r06:卡住" }
+  ],
+  "notices": [
+    { "text": "首次启动会重新下载资源", "hint": "请保持网络通畅", "cue": "r07:首次启动" },
+    { "text": "旧版配置自动迁移", "hint": "建议先备份配置目录", "cue": "r08:旧版配置" }
+  ],
+  "outro": {
+    "subtitle": "FEEDBACK · 问题反馈",
+    "pills": ["设置 → 问题反馈", "附上导出日志", "GitHub Issue"]
+  },
+  "keywords": ["导出日志"]
+}

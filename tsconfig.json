@@ -9,6 +9,10 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@kit/*": ["./src/kit/*"]
+    },
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
   "include": ["src"]

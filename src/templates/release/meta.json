@@ -1,0 +1,8 @@
+{
+  "id": "release",
+  "title": "版本速报示例",
+  "tracks": ["h"],
+  "covers": ["16:9", "4:3", "9:16"],
+  "defaultProps": { "bgm": "auto" },
+  "note": "版本速报模板示例：版本号 + 更新路径 → 更新一览 → 逐项更新 → 注意事项 → 反馈片尾；内容改 release.json 与 lines.json 即可复用"
+}

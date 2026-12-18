@@ -1,0 +1,10 @@
+{
+  "contentDir": "workspace",
+  "mediaDir": "media",
+  "deliverablesDir": "deliverables",
+  "scratchDir": "scratch",
+  "onedragonRepo": "",
+  "qwenTtsDir": "",
+  "fairyDataset": "media/references/fairy_voice/dataset",
+  "fairyGameDir": ""
+}

@@ -1,17 +1,27 @@
 // 统一渲染入口：支持正片（video）、封面（cover）、关键帧核对图（stills）与安全区指引（guide）。
+// 每次渲染按片子自动组装隔离 staging publicDir（Windows junction）与单期动态入口，避免全量拷贝无关素材。
 // 用法：
-//   npm run render -- <片子id> [--dir=h|v|both] [备注]     # 不传 --dir 时交互提问（非交互环境默认横屏）
-//   npm run cover  -- <片子id> [--only=16x9|4x3|9x16]
-//   npm run stills -- <片子id> <输出目录> <帧号,逗号分隔> [--dir=h|v|both] ['<名称>={"outro":"light"}']
-//   npm run guide                                          # 输出 out/guide/safe-area.png
+//   npm run render -- <片子id> [--dir=h|v|both] [--content-dir=<目录>] [--out=<目录>] [备注]
+//   npm run cover  -- <片子id> [--only=16x9|4x3|9x16] [--content-dir=<目录>] [--out=<目录>]
+//   npm run stills -- <片子id> <输出目录|-> <帧号,逗号分隔> [--dir=h|v|both] [--content-dir=<目录>] ['<名称>={"outro":"light"}']
+//   npm run guide  [--out=<目录>]
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import { bundle } from '@remotion/bundler';
 import { getCompositions, renderStill, selectComposition } from '@remotion/renderer';
+import {
+  ROOT,
+  getPaths,
+  kitWebpackOverride,
+  prepareRenderSession,
+  resolveVideo,
+  takeFlags,
+} from './lib/resolve-video.mjs';
 
-const [mode, ...rest] = process.argv.slice(2);
+const [mode, ...rawRest] = process.argv.slice(2);
+const { flags, rest } = takeFlags(rawRest);
 
 /** 轨道：h = 横屏 1920×1080，v = 竖屏 1080×1920，合成 id 后缀见 suffix */
 const TRACKS = {
@@ -20,34 +30,8 @@ const TRACKS = {
 };
 
 function run(cmd, args) {
-  const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' });
+  const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32', cwd: ROOT });
   if (r.status !== 0) process.exit(r.status ?? 1);
-}
-
-/** 从参数里摘出 --dir / --only，返回 { dir, only, rest } */
-function takeFlags(argv) {
-  let dir;
-  let only;
-  const out = [];
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--dir' || a === '--only') {
-      const v = argv[++i];
-      if (!v || v.startsWith('--')) {
-        console.error(`${a} 缺少参数值`);
-        process.exit(1);
-      }
-      if (a === '--dir') dir = v;
-      else only = v;
-    } else if (a.startsWith('--dir=')) {
-      dir = a.slice(6);
-    } else if (a.startsWith('--only=')) {
-      only = a.slice(7);
-    } else {
-      out.push(a);
-    }
-  }
-  return { dir, only, rest: out };
 }
 
 /** 问用户要哪条轨；非交互环境默认横屏并提示 */
@@ -69,113 +53,189 @@ async function askDir(dir) {
   return 'h';
 }
 
+function logMounted(session) {
+  const names = session.mounted.map((m) => m.label).join(', ') || '(空)';
+  console.log(`· 隔离 publicDir：${names}`);
+}
+
 if (mode === 'video') {
-  const { dir, rest: pos } = takeFlags(rest);
-  const [video, ...noteParts] = pos;
-  if (!video) {
-    console.error('用法：npm run render -- <片子id> [--dir=h|v|both] [备注]');
+  const [videoQuery, ...noteParts] = rest;
+  if (!videoQuery) {
+    console.error('用法：npm run render -- <片子id> [--dir=h|v|both] [--content-dir=<目录>] [--out=<目录>] [备注]');
     process.exit(1);
   }
-  const metaFile = `src/videos/${video}/meta.json`;
-  if (!fs.existsSync(metaFile)) {
-    console.error(`找不到 ${metaFile}`);
+  const { video, paths } = resolveVideo(videoQuery, flags);
+  if (!video.hasVideo && !video.hasRegister) {
+    console.error(`片子 ${video.slug} 不含正片组件（Video.tsx）`);
     process.exit(1);
   }
-  const { id = video, title } = JSON.parse(fs.readFileSync(metaFile, 'utf-8'));
-  const chosen = await askDir(dir);
+  const chosen = await askDir(flags.dir);
   const tracks = chosen === 'both' ? ['h', 'v'] : [chosen];
 
   const pad = (n) => String(n).padStart(2, '0');
   const d = new Date();
   const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
   const note = noteParts.join('-');
-  fs.mkdirSync('out', { recursive: true });
+  const outDir = flags.out ? path.resolve(flags.out) : path.join(video.deliverablesDir, 'releases');
+  fs.mkdirSync(outDir, { recursive: true });
 
-  for (const key of tracks) {
-    const t = TRACKS[key];
-    const base = `out/${title}_${stamp}${tracks.length > 1 || key === 'v' ? `_${t.label}` : ''}${note ? `_${note}` : ''}`;
-    const master = `${base}_原画.mp4`;
-    const preview = `${base}_预览.mp4`;
-    console.log(`\n▶ ${t.label} ${t.size} → ${master}`);
-    run('npx', ['remotion', 'render', 'src/index.ts', `${id}${t.suffix}`, master, '--codec=h264', '--crf=16', '--pixel-format=yuv420p', '--concurrency=8']);
-    run('ffmpeg', ['-y', '-v', 'error', '-i', master, '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '160k', preview]);
-    console.log(`  原画：${master}\n  预览：${preview}`);
+  const session = prepareRenderSession(video, paths, { keepStaging: Boolean(flags['keep-staging']) });
+  try {
+    logMounted(session);
+    for (const key of tracks) {
+      const t = TRACKS[key];
+      const base = path.join(
+        outDir,
+        `${video.title}_${stamp}${tracks.length > 1 || key === 'v' ? `_${t.label}` : ''}${note ? `_${note}` : ''}`,
+      );
+      const master = `${base}_原画.mp4`;
+      const preview = `${base}_预览.mp4`;
+      console.log(`\n▶ ${t.label} ${t.size} → ${master}`);
+      run('npx', [
+        'remotion',
+        'render',
+        session.entryPath,
+        `${video.id}${t.suffix}`,
+        master,
+        `--public-dir=${session.stagedPublicDir}`,
+        '--codec=h264',
+        '--crf=16',
+        '--pixel-format=yuv420p',
+        '--concurrency=8',
+      ]);
+      run('ffmpeg', [
+        '-y',
+        '-v',
+        'error',
+        '-i',
+        master,
+        '-c:v',
+        'libx264',
+        '-preset',
+        'slow',
+        '-crf',
+        '23',
+        '-pix_fmt',
+        'yuv420p',
+        '-movflags',
+        '+faststart',
+        '-c:a',
+        'aac',
+        '-b:a',
+        '160k',
+        preview,
+      ]);
+      console.log(`  原画：${master}\n  预览：${preview}`);
+    }
+  } finally {
+    session.cleanup();
   }
 } else if (mode === 'cover') {
-  const { only, rest: pos } = takeFlags(rest);
-  const [id] = pos;
-  if (!id) {
-    console.error('用法：npm run cover -- <片子id> [--only=16x9|4x3|9x16]');
+  const [videoQuery] = rest;
+  if (!videoQuery) {
+    console.error('用法：npm run cover -- <片子id> [--only=16x9|4x3|9x16] [--content-dir=<目录>] [--out=<目录>]');
     process.exit(1);
   }
+  const { video, paths } = resolveVideo(videoQuery, flags);
   const all = [
     ['', '16x9'],
     ['-4x3', '4x3'],
     ['-9x16', '9x16'],
   ];
-  const want = only ? all.filter(([, tag]) => tag === only) : all;
+  const want = flags.only ? all.filter(([, tag]) => tag === flags.only) : all;
   if (!want.length) {
-    console.error(`--only 只接受 16x9 / 4x3 / 9x16，收到：${only}`);
+    console.error(`--only 只接受 16x9 / 4x3 / 9x16，收到：${flags.only}`);
     process.exit(1);
   }
-  const outDir = path.resolve('out/covers');
+  const outDir = flags.out ? path.resolve(flags.out) : path.join(video.deliverablesDir, 'covers');
   fs.mkdirSync(outDir, { recursive: true });
-  const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts') });
-  const registered = new Set((await getCompositions(serveUrl)).map((c) => c.id));
-  let rendered = 0;
-  for (const [suffix, tag] of want) {
-    const compId = `${id}-cover${suffix}`;
-    if (!registered.has(compId)) {
-      if (only) {
-        console.error(`找不到合成 ${compId}（请检查 src/Root.tsx 是否已注册）`);
-        process.exit(1);
+
+  const session = prepareRenderSession(video, paths, { keepStaging: Boolean(flags['keep-staging']) });
+  try {
+    logMounted(session);
+    const serveUrl = await bundle({
+      entryPoint: session.entryPath,
+      publicDir: session.stagedPublicDir,
+      webpackOverride: kitWebpackOverride,
+    });
+    const registered = new Set((await getCompositions(serveUrl)).map((c) => c.id));
+    let rendered = 0;
+    for (const [suffix, tag] of want) {
+      const compId = `${video.id}-cover${suffix}`;
+      if (!registered.has(compId)) {
+        if (flags.only) {
+          console.error(`找不到合成 ${compId}`);
+          process.exit(1);
+        }
+        console.log(`skip ${compId}（未注册该比例）`);
+        continue;
       }
-      console.log(`skip ${compId}（未在 src/Root.tsx 注册）`);
-      continue;
+      const composition = await selectComposition({ serveUrl, id: compId });
+      const output = path.join(outDir, `${video.id}_cover_${tag}.png`);
+      await renderStill({ serveUrl, composition, frame: 0, output });
+      console.log('done', output);
+      rendered++;
     }
-    const composition = await selectComposition({ serveUrl, id: compId });
-    const output = path.join(outDir, `${id}_cover_${tag}.png`);
-    await renderStill({ serveUrl, composition, frame: 0, output });
-    console.log('done', output);
-    rendered++;
-  }
-  if (!rendered) {
-    console.error(`找不到 ${id} 的任何封面合成（请检查 src/Root.tsx）`);
-    process.exit(1);
+    if (!rendered) {
+      console.error(`找不到 ${video.id} 的任何封面合成`);
+      process.exit(1);
+    }
+  } finally {
+    session.cleanup();
   }
 } else if (mode === 'guide') {
-  const outDir = path.resolve('out/guide');
+  const paths = getPaths(flags);
+  const outDir = flags.out ? path.resolve(flags.out) : path.join(paths.scratchDir, 'guide');
   fs.mkdirSync(outDir, { recursive: true });
-  const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts') });
+  const serveUrl = await bundle({
+    entryPoint: path.resolve(ROOT, 'src/index.ts'),
+    publicDir: null,
+    webpackOverride: kitWebpackOverride,
+  });
   const composition = await selectComposition({ serveUrl, id: 'kit-guide' });
   const output = path.join(outDir, 'safe-area.png');
   await renderStill({ serveUrl, composition, frame: 0, output });
   console.log('done', output);
 } else if (mode === 'stills') {
-  const { dir, rest: pos } = takeFlags(rest);
-  const [id, outDir, framesArg, ...variants] = pos;
-  if (!id || !outDir || !framesArg) {
-    console.error("用法：npm run stills -- <片子id> <输出目录> <帧号,逗号分隔> [--dir=h|v|both] '<名称>={}' ...");
+  const [videoQuery, rawOutDir, framesArg, ...variants] = rest;
+  if (!videoQuery || !rawOutDir || !framesArg) {
+    console.error(
+      "用法：npm run stills -- <片子id> <输出目录|-> <帧号,逗号分隔> [--dir=h|v|both] [--content-dir=<目录>] '<名称>={}' ...",
+    );
     process.exit(1);
   }
-  const chosen = await askDir(dir);
+  const { video, paths } = resolveVideo(videoQuery, flags);
+  const chosen = await askDir(flags.dir);
   const tracks = chosen === 'both' ? ['h', 'v'] : [chosen];
   const frames = framesArg.split(',').map(Number);
+  const outDir = rawOutDir === '-' ? video.scratchCheckDir : path.resolve(rawOutDir);
   fs.mkdirSync(outDir, { recursive: true });
-  const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts') });
-  for (const key of tracks) {
-    const surg = TRACKS[key].suffix;
-    const tag = key === 'v' ? '_vert' : '';
-    for (const v of variants.length ? variants : ['v={}']) {
-      const i = v.indexOf('=');
-      const name = v.slice(0, i);
-      const inputProps = { bgm: 'none', ...JSON.parse(v.slice(i + 1)) };
-      const composition = await selectComposition({ serveUrl, id: `${id}${surg}`, inputProps });
-      for (const frame of frames) {
-        await renderStill({ serveUrl, composition, frame, output: path.join(outDir, `${name}_${frame}${tag}.png`), inputProps, scale: 0.5 });
-        console.log('done', name, frame, tag || '(h)');
+
+  const session = prepareRenderSession(video, paths, { keepStaging: Boolean(flags['keep-staging']) });
+  try {
+    logMounted(session);
+    const serveUrl = await bundle({
+      entryPoint: session.entryPath,
+      publicDir: session.stagedPublicDir,
+      webpackOverride: kitWebpackOverride,
+    });
+    for (const key of tracks) {
+      const surg = TRACKS[key].suffix;
+      const tag = key === 'v' ? '_vert' : '';
+      for (const v of variants.length ? variants : ['v={}']) {
+        const i = v.indexOf('=');
+        const name = v.slice(0, i);
+        const inputProps = { bgm: 'none', ...JSON.parse(v.slice(i + 1)) };
+        const composition = await selectComposition({ serveUrl, id: `${video.id}${surg}`, inputProps });
+        for (const frame of frames) {
+          const outFile = path.join(outDir, `${name}_${frame}${tag}.png`);
+          await renderStill({ serveUrl, composition, frame, output: outFile, inputProps, scale: 0.5 });
+          console.log('done', name, frame, tag || '(h)', '->', outFile);
+        }
       }
     }
+  } finally {
+    session.cleanup();
   }
 } else {
   console.error('用法：node scripts/render.mjs <video|cover|stills|guide> ...');

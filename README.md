@@ -1,37 +1,39 @@
 # Fairy Video Kit
 
-开箱即用的绝区零 Fairy 风格 [Remotion](https://www.remotion.dev/) 暗色视频模板。只需 Node 24 与 ffmpeg 8，即可预览、渲染示例视频与封面；底乐、配音、实机录像、截图和头像全部按需补充，缺失时自动降级。
+开箱即用的绝区零 Fairy 风格 [Remotion](https://www.remotion.dev/) 暗色视频制作框架。只需 Node 24 与 ffmpeg 8，即可预览、渲染示例视频与封面；底乐、配音、实机录像、截图和头像全部按需补充，缺失时自动降级。
+
+框架采用**单期隔离渲染**（自动生成单期动态入口与按片子挂载的临时 `publicDir`），公开框架仓与私有业务期次仓（默认 `workspace/`，可通过 `--content-dir` 或 `FAIRY_CONTENT_DIR` 指向任意平级仓库）完全解耦。
 
 ## 快速开始
 
 ```bash
 npm install
-npm run studio                 # 浏览器预览（合成列表里 <id> 横屏、<id>-vert 竖屏）
-npm run render -- demo         # 交互选择生成方向后渲染（out/*_原画.mp4 与 *_预览.mp4）
+npm run studio                 # 浏览器预览公开模板；传入 <id> 可单期隔离预览
+npm run render -- demo         # 交互选择生成方向后渲染（deliverables/demo/releases/）
 npm run render -- demo --dir=v # 直接指定：h 横屏 / v 竖屏 / both 双轨
-npm run cover -- demo          # 渲染 16:9、4:3 与 9:16 封面（out/covers/）
-npm run guide                  # 输出裁切安全区指引（out/guide/safe-area.png）
+npm run cover -- demo          # 渲染 16:9、4:3 与 9:16 封面（deliverables/demo/covers/）
+npm run guide                  # 输出裁切安全区指引（scratch/guide/safe-area.png）
 ```
 
-新建片子：复制 `src/videos/demo/` 为 `src/videos/<id>/`，改 `meta.json`、`lines.json`、`data.ts`、`Video.tsx`，在 `src/Root.tsx` 注册 `<id>`、`<id>-vert` 与三种封面后执行 `npm run vo:sync -- <id>` 刷新时间轴。
+新建业务片子：在私有内容仓 `workspace/episodes/<系列>/<id>/` 下复制 `src/templates/demo/`（或 `src/templates/release/`），使用 `@kit/*` 导入公共组件，配置 `meta.json`、`lines.json`、`data.ts`、`Video.tsx`、`publish.md` 后直接运行 `npm run vo:sync -- <id>` 与 `npm run render -- <id>`，**无需修改公开仓 `src/Root.tsx`**。
 
 ## 双轨画幅（横屏 / 竖屏）
 
-同一份台本与组件出两种画幅，坏处没有、代价是一次性把布局令牌化：
+同一份台本与组件出两种画幅：
 
 - **合成**：`<id>` = `1920×1080`，`<id>-vert` = `1080×1920`，均 60fps，共用 `Video.tsx`。
-- **布局令牌**（`src/kit/layout.ts`）：标题、字幕、成员墙、片尾卡、HUD 的字号与锚点按画幅各一套；组件用 `useLayout()` 从合成尺寸自动取，不需要传比例。
-- **镜头坐标**：每部片子在自己的 `data.ts` 里用 `STAGE[orient]` / `EYE_POS[orient]` 各给一套（窗口位置、电子瞳走位、标签横排位置）。
+- **布局令牌**（`src/kit/layout.ts`）：标题、字幕、成员墙、片尾卡、HUD 的字号与锚点按画幅各一套；组件用 `useLayout()` 从合成尺寸自动取。
+- **镜头坐标**：每部片子在自己的 `data.ts` 里用 `STAGE[orient]` / `EYE_POS[orient]` 各给一套。
 - **字幕**：横屏每屏 20 字、竖屏 13 字，说话人标签在竖屏自动改为字幕上方。
-- **渲染**：`npm run render -- <id>` 会先问方向；脚本化时传 `--dir=h|v|both`，竖屏或双轨输出文件名带 `_横屏` / `_竖屏` 便于区分（单横屏保持原命名）。
+- **渲染**：`npm run render -- <id>` 会先问方向；脚本化时传 `--dir=h|v|both`，竖屏或双轨输出文件名带 `_横屏` / `_竖屏`。
 
 ### 裁切安全区指引
 
-竖屏成片里，16:9 实机素材整幅等比缩到 1080 宽、只占 607px 高（约 1/3 屏），上方是标题带、下方是字幕带。`npm run guide` 会输出一张 `out/guide/safe-area.png`，给录素材的人照着录：
+竖屏成片里，16:9 实机素材整幅等比缩到 1080 宽、只占 607px 高（约 1/3 屏），上方是标题带、下方是字幕带。`npm run guide` 会输出 `scratch/guide/safe-area.png`：
 
 - 画面内文字按源分辨率 ≥48px 写（缩到 1080 宽后才是成片 27px）。
 - 关键数值、任务进度、UI 判定点放中央 60%；两侧各约 656px 在裁切与缩略预览里会丢。
-- 中央 608×1080 竖条是「竖屏裁切安全区」：封面裁切、平台自动裁切、将来改放大裁切都只保这条。
+- 中央 608×1080 竖条是「竖屏裁切安全区」。
 - 竖屏底部约 220px 是平台 UI / 手势区，不放信息。
 
 ## 用 Agent 制作
@@ -44,40 +46,51 @@ npm run guide                  # 输出裁切安全区指引（out/guide/safe-ar
 AGENTS.md / CLAUDE.md                 # Agent 项目说明（Codex / Claude Code，内容相同）
 .agents/skills/promo-video/           # 视频制作工作流 Skill（Codex）
 .claude/skills/promo-video/           # 视频制作工作流 Skill（Claude Code）
+config.example.json                   # 本机路径配置模板（可覆盖 contentDir / mediaDir 等）
 public/sfx/                           # 内置程序合成音效与默认回退底乐 bed.wav
 scripts/
+  lib/resolve-video.mjs               # 片子路径解析、单期动态入口与 staging publicDir 隔离
   render.mjs                          # 统一渲染入口（video / cover / stills / guide）
+  studio.mjs                          # 单期/模板 Remotion Studio 预览入口
   sync_vo.mjs                         # 通用配音同步（计算时长与 60fps 口型包络）
   tts_qwen3.py                        # Fairy 参考语音合成脚本（Qwen3-TTS 零样本克隆）
   frames.mts                          # 查询章节与关键词全局帧
+  archive_media.mjs                   # 将已发布期次素材从 media/active/ 迁至 media/archive/
 voice/fairy/                          # 精选 Fairy 参考干声（r0~r3）、清单与声纹均值基准
 src/
-  Root.tsx                            # 合成注册表（每片横屏 + 竖屏 + 三种封面）
-  kit/                                # 默认暗色主题与公共组件（扁平 10 文件）
-  videos/demo/                        # 18 秒极简示例、双轨坐标与封面模板
+  Root.tsx                            # 公开模板默认入口（仅注册 demo / release / kit-guide）
+  kit/                                # 默认暗色主题与公共组件（含 cover.tsx / release.tsx）
+  templates/
+    demo/                             # 18 秒极简双轨示例与封面模板
+    release/                          # 版本速报模板示例（内容由 release.json 驱动）
 ```
+
+> 私有业务期次、大体积媒体、最终交付物与临时审片产物分别放在本地忽略的 `workspace/`、`media/{active,archive,references}/`、`deliverables/<id>/` 与 `scratch/`，不进入本公开仓库。
 
 ## 默认主题与组件（`src/kit/`）
 
 - **画幅令牌（`layout.ts`）**：`LANDSCAPE` / `PORTRAIT` 两套，含标题、字幕、成员墙、片尾卡、HUD、步骤胶囊的字号与锚点；`useLayout()` 按合成宽高自动判定。
 - **配色（`theme.ts`）**：深夜蓝舞台 `#050A1C` / `#0A1438`、斜切面板蓝 `#2F5BFF → #0A1663`、主强调橙 `#FF8A1F`、辅助青 `#38BDF8`、告警红 `#FF4D6D`。
-- **核心组件**：`FairyStage`（暗/浅双模舞台 + 可配四角 HUD）、`FairyEye`（纯 SVG 电子瞳，由 `power` / `upperLid` / `squint` / `think` / `talk` 驱动）、`Subtitle`（自动分屏与关键词高亮）、`SceneTitle`、`ShotWindow`、`ClipWindow`、`Tag`、`Sfx`、`OpenScene`、`OutroScene`、`SlantPanel`、`CyberBurst`、`StepCapsule`、`TerminalStamp`、`SafeAreaGuide`（`guide.tsx`，裁切安全区指引注册为 `kit-guide` 静帧）。
-- **时间轴（`timeline.ts`）**：`buildTimeline` 按 `voManifest.json` 排帧；`makeSayAt` 将动画和音效对齐到台词中的具体字（无逐字时间戳时自动按字数比例估算）。
+- **封面原语（`cover.tsx`）**：`Big`、`Chip`、`INK`、`COVER_SIZE`、`CoverAspect`、`CoverProps`，供所有片子封面直接从 `@kit/cover` 导入。
+- **核心组件**：`FairyStage`、`FairyEye`、`Subtitle`、`SceneTitle`、`ShotWindow`、`ClipWindow`、`Tag`、`Sfx`、`OpenScene`、`OutroScene`、`SlantPanel`、`CyberBurst`、`StepCapsule`、`TerminalStamp`、`SafeAreaGuide`。
+- **时间轴（`timeline.ts`）**：`buildTimeline`、`makeSayAt`、`makeCueAt`、`talkAt`。
+- **版本速报模板（`release.tsx`）**：`ReleaseHero`、`ChangeOverview`、`ChangeRail`、`ChangeCard`、`NoticeBoard`。
 
 ## 外置素材（全部可选，不入库）
 
 | 路径 | 用途 | 缺失时的自动行为 | 补充方式 |
 |---|---|---|---|
-| `public/bgm/*` | 外置底乐（不强制，按视频风格自选） | 自动回退到内置 `public/sfx/bed.wav` | 放入任意音频（wav/mp3/m4a/ogg/flac）即生效；也可传 `--props='{"bgm":"none"}'` 静音 |
-| `voice/fairy-local/` | 本机替换用的 Fairy 参考干声（格式同 `voice/fairy/`：`refs.json`、参考 wav、可选 `centroid_qwen3.npz`） | `scripts/tts_qwen3.py` 使用仓库内置 `voice/fairy/` | 按 `voice/fairy/refs.json` 的格式放入参考干声与清单，存在 `refs.json` 即优先使用 |
-| `public/videos/<id>/vo/` | 逐句配音（任意录音或 TTS，可用 `scripts/tts_qwen3.py` 合成） | 无声预览（仍按 `voManifest.json` 驱动时长与口型） | 运行 `python scripts/tts_qwen3.py <id>` 自动生成并同步，或手动放入 `<id>.(wav\|mp3\|m4a)` 后运行 `npm run vo:sync -- <id>` |
-| `public/videos/<id>/clips/` | 实机录像片段 | `ClipWindow` 自动渲染同风格暗色占位框 | 放入静音、1280×720 的 mp4 文件 |
-| `public/videos/<id>/shots/` | 界面截图 | `ShotWindow` 自动渲染暗色占位框 | 放入对应图片文件 |
+| `public/bgm/*` | 全局外置底乐 | 自动回退到内置 `public/sfx/bed.wav` | 放入任意音频即生效；也可传 `--props='{"bgm":"none"}'` 静音 |
 | `public/avatars/<login>.png` | 成员 / 贡献者头像 | `OpenScene` 自动渲染同尺寸首字母徽章 | 按名单放入对应 png |
+| `voice/fairy-local/` | 本机替换用 Fairy 参考干声（格式同 `voice/fairy/`） | `scripts/tts_qwen3.py` 使用内置 `voice/fairy/` | 放入参考干声与 `refs.json`，存在即优先使用 |
+| `media/active/<id>/vo/`（全新克隆可用 `public/videos/<id>/vo/`） | 逐句配音 | 无声预览（按 `voManifest.json` 驱动时长与口型） | 运行 `python scripts/tts_qwen3.py <id>` 或手动放入音频后运行 `npm run vo:sync -- <id>` |
+| `media/active/<id>/clips/` | 实机录像片段 | `ClipWindow` 自动渲染同风格暗色占位框 | 放入静音、1280×720 的 mp4 文件 |
+| `media/active/<id>/shots/` | 界面截图 | `ShotWindow` 自动渲染暗色占位框 | 放入对应图片文件 |
+| `media/active/shared/` | 跨期复用素材（在 `meta.json` 的 `mediaDeps` 声明 `"shared"`） | 自动降级占位 | 放入共用录像/图片后在目标片 `meta.json` 声明 `mediaDeps` |
 
 ## Fairy 语音合成（可选）
 
-仓库内置精选 Fairy 参考干声与声纹均值基准（`voice/fairy/`）以及基于 **Qwen3-TTS** 的参考脚本 `scripts/tts_qwen3.py`。在独立 Python（>= 3.9）环境中安装依赖并下载推荐模型 `Qwen/Qwen3-TTS-12Hz-1.7B-Base` 即可直接按台本合成：
+仓库内置精选 Fairy 参考干声与声纹均值基准（`voice/fairy/`）以及基于 **Qwen3-TTS** 的参考脚本 `scripts/tts_qwen3.py`：
 
 ```bash
 pip install -U qwen-tts
@@ -88,7 +101,7 @@ modelscope download --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --local_dir models/Qwe
 python scripts/tts_qwen3.py demo    # 合成 demo 台本并自动刷新 voManifest.json
 ```
 
-本机存在 `voice/fairy-local/refs.json` 时优先使用该目录（见外置素材表）。支持通过 `--ref <键名>`（见所用目录的 `refs.json`，内置为 r0~r3）切换参考风格、`--n 3` 多抽按声纹相似度自动择优，或传 `--model Qwen/Qwen3-TTS-12Hz-0.6B-Base` 使用轻量模型。
+本机存在 `voice/fairy-local/refs.json` 时优先使用该目录。支持 `--ref <键名>`、`--n 3` 多抽声纹择优、`--content-dir <路径>` 与 `--model Qwen/Qwen3-TTS-12Hz-0.6B-Base`。
 
 ## 许可
 

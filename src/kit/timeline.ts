@@ -7,6 +7,8 @@ export interface Line<S extends string = string> {
   scene: S;
   text: string;
   tts?: string;
+  /** 这句念完后额外停留的秒数，给画面留出演示时间 */
+  pause?: number;
 }
 
 export interface TimedLine<S extends string = string> {
@@ -63,7 +65,7 @@ export function buildTimeline<S extends string>(src: Line<S>[], manifest: VoMani
     const v = manifest.lines[ln.id];
     const dur = Math.round(v.seconds * FPS);
     out.push({ id: ln.id, scene: ln.scene, text: ln.text, from: t, dur, env: v.env, file: v.file });
-    t += dur;
+    t += dur + Math.round((ln.pause ?? 0) * FPS);
     prevScene = ln.scene;
   }
   const total = t + g.tail;
@@ -91,6 +93,18 @@ export function makeSayAt(lines: Line[], manifest: VoManifest, charTimes: Record
     if (i < 0) throw new Error(`sayAt: ${id} 里找不到「${word}」`);
     const t = charTimes[id]?.[i] ?? (i / t0.length) * manifest.lines[id].seconds;
     return Math.round(t * FPS);
+  };
+}
+
+/** 返回 cueAt("台词id:词")：该词读出的全局帧。锚点写法与 npm run frames 的参数一致，适合写进片子的数据文件 */
+export function makeCueAt(tl: Timeline, sayAt: SayAt): (cue: string) => number {
+  return (cue) => {
+    const i = cue.indexOf(':');
+    if (i < 0) throw new Error(`cueAt: 「${cue}」应写成「台词id:词」`);
+    const id = cue.slice(0, i);
+    const line = tl.lines.find((l) => l.id === id);
+    if (!line) throw new Error(`cueAt: 找不到台词 ${id}`);
+    return line.from + sayAt(id, cue.slice(i + 1));
   };
 }
 

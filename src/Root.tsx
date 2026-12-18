@@ -2,17 +2,22 @@ import React from 'react';
 import { Composition, Still } from 'remotion';
 import { FPS } from './kit/theme';
 import { LANDSCAPE, PORTRAIT, FilmLayout } from './kit/layout';
+import { COVER_SIZE } from './kit/cover';
 import { SafeAreaGuide } from './kit/guide';
-import { DemoVideo, DemoProps } from './videos/demo/Video';
-import { meta as demoMeta, timeline as demoTimeline } from './videos/demo/data';
-import { Cover as DemoCover, CoverProps as DemoCoverProps, COVER_SIZE } from './videos/demo/Cover';
+import { DemoVideo, DemoProps } from './templates/demo/Video';
+import { meta as demoMeta, timeline as demoTimeline } from './templates/demo/data';
+import { Cover as DemoCover, CoverProps as DemoCoverProps } from './templates/demo/Cover';
+import { ReleaseVideo, ReleaseProps } from './templates/release/Video';
+import { meta as releaseMeta, timeline as releaseTimeline } from './templates/release/data';
+import { Cover as ReleaseCover, CoverProps as ReleaseCoverProps } from './templates/release/Cover';
 
 const dims = (l: FilmLayout) => ({ width: l.W, height: l.H });
 
-// 每部片子两条轨：<id> 横屏 1920×1080、<id>-vert 竖屏 1080×1920，共用同一套组件与台本；
-// 时长由各自的 voManifest.json 决定。渲染时用 --dir 选轨道。
+// 公开框架默认入口：仅注册公开模板（demo / release）与安全区指引。
+// 业务视频期次由 scripts/lib/resolve-video.mjs 按片子动态生成入口与隔离 publicDir，无需改动本文件。
 export const RemotionRoot: React.FC = () => (
   <>
+    {/* 通用暗色主题双轨示例 */}
     <Composition
       id={demoMeta.id}
       component={DemoVideo}
@@ -29,11 +34,24 @@ export const RemotionRoot: React.FC = () => (
       fps={FPS}
       {...dims(PORTRAIT)}
     />
-    {/* 封面模板：16:9 / 4:3 / 9:16 三种比例 */}
     <Still id={`${demoMeta.id}-cover`} component={DemoCover} defaultProps={{ aspect: '16:9' } as DemoCoverProps} {...COVER_SIZE['16:9']} />
     <Still id={`${demoMeta.id}-cover-4x3`} component={DemoCover} defaultProps={{ aspect: '4:3' } as DemoCoverProps} {...COVER_SIZE['4:3']} />
     <Still id={`${demoMeta.id}-cover-9x16`} component={DemoCover} defaultProps={{ aspect: '9:16' } as DemoCoverProps} {...COVER_SIZE['9:16']} />
+
     {/* 裁切安全区指引：横屏录制素材放进竖屏成片时照着录 */}
     <Still id="kit-guide" component={SafeAreaGuide} width={1920} height={1080} />
+
+    {/* 版本速报模板示例 */}
+    <Composition
+      id={releaseMeta.id}
+      component={ReleaseVideo}
+      defaultProps={{ bgm: 'auto' } as ReleaseProps}
+      durationInFrames={releaseTimeline.total}
+      fps={FPS}
+      {...dims(LANDSCAPE)}
+    />
+    <Still id={`${releaseMeta.id}-cover`} component={ReleaseCover} defaultProps={{ aspect: '16:9' } as ReleaseCoverProps} {...COVER_SIZE['16:9']} />
+    <Still id={`${releaseMeta.id}-cover-4x3`} component={ReleaseCover} defaultProps={{ aspect: '4:3' } as ReleaseCoverProps} {...COVER_SIZE['4:3']} />
+    <Still id={`${releaseMeta.id}-cover-9x16`} component={ReleaseCover} defaultProps={{ aspect: '9:16' } as ReleaseCoverProps} {...COVER_SIZE['9:16']} />
   </>
 );
