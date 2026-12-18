@@ -327,8 +327,10 @@ export function prepareRenderSession(video, paths, { keepStaging = false } = {})
     }
   }
 
-  // 4. 生成单期动态 Remotion 入口 entry.tsx
-  const entryPath = path.join(stagingRoot, 'entry.tsx');
+  // 4. 生成单期动态 Remotion 入口（按 slug 固定路径复用 Webpack 缓存，避免每次随机路径导致缓存膨胀）
+  const entriesDir = path.join(paths.scratchDir, '_staging', '_entries');
+  fs.mkdirSync(entriesDir, { recursive: true });
+  const entryPath = path.join(entriesDir, `${video.slug}.entry.tsx`);
   const stylePath = toImportPath(path.join(ROOT, 'src', 'style.css'));
   const themePath = toImportPath(path.join(ROOT, 'src', 'kit', 'theme.ts'));
   const layoutPath = toImportPath(path.join(ROOT, 'src', 'kit', 'layout.ts'));
@@ -415,7 +417,9 @@ export function prepareRenderSession(video, paths, { keepStaging = false } = {})
     entrySource = lines.join('\n');
   }
 
-  fs.writeFileSync(entryPath, entrySource, 'utf-8');
+  if (!fs.existsSync(entryPath) || fs.readFileSync(entryPath, 'utf-8') !== entrySource) {
+    fs.writeFileSync(entryPath, entrySource, 'utf-8');
+  }
 
   let cleaned = false;
   const cleanup = () => {
