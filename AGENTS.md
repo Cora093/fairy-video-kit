@@ -10,11 +10,11 @@
   - 根仓（`fairy-video-kit`，公开）只跟踪框架代码（`src/kit/`、`src/templates/{demo,release}/`、`src/Root.tsx`、`scripts/`、`public/sfx/`、`voice/fairy/` 与 Agent/Skill 文档）。
   - 业务视频期次源码、台本、`publish.md` 与业务脚本放在独立的私有 Git 仓 `workspace/`（默认内嵌在根仓目录下并被根仓 `.gitignore` 忽略；也可通过 `--content-dir` / `FAIRY_CONTENT_DIR` / `config.local.json` 指向任意平级目录或 worktree）。
   - **提交红线**：框架改动提交在根仓，业务期次提交在 `workspace/`，严禁把业务期次注册进根仓 `src/Root.tsx` 或提交进公开仓。
-- **单期隔离渲染**：`scripts/lib/resolve-video.mjs` 在每次渲染/核对帧/封面/Studio 时自动生成单期动态入口与按片子挂载的临时 `scratch/_staging/` `publicDir`（Windows 目录联接，退出时只解除联接绝不删源目录）。新增业务片无需改动 `src/Root.tsx`；跨期复用素材统一放 `media/active/shared/` 并在该片 `meta.json` 声明 `mediaDeps`。
+- **单期隔离渲染**：`scripts/lib/resolve-video.mjs` 在每次渲染/核对帧/封面/Studio 时自动生成单期动态入口与按片子挂载的临时 `scratch/_staging/` `publicDir`（Windows 目录联接，退出时只解除联接绝不删源目录）。新增业务片无需改动 `src/Root.tsx`；跨期复用素材统一放 `media/shared/` 并在该片 `meta.json` 声明 `mediaDeps`。
 - **目录分工**：
   - `public/`：仅放全局轻量公共底包（`sfx/`、`bgm/`、`avatars/`），不放各期大体积视频。
-  - `media/{active,archive,references}/`：活跃期次素材、已发布冷归档与公共参考库（双仓均忽略）。
-  - `deliverables/<id>/{releases,covers}/` + `publish.md`：最终可发布定稿交付区。
+  - `media/<id>/`（含 `media/shared/` 与 `media/references/`）：各期次素材、跨期复用素材与公共参考库（双仓均忽略）。
+  - `out/<id>/`：最终可发布定稿成片、封面与 `publish.md` 平铺输出区。
   - `scratch/`：临时核对帧（`scratch/check/<id>/`）、录制安全区指引（`scratch/guide/safe-area.png`）、审片过程与缓存，可随时清理。
 - **公共组件导入**：业务片统一通过 `@kit/*`（如 `@kit/theme`、`@kit/cover`、`@kit/scene`）导入框架组件，禁止相对路径跨目录导入或反向依赖 `demo` 示例。
 

@@ -9,12 +9,11 @@ config.local.json
 models/
 workspace/
 media/
-deliverables/
+out/
 scratch/
 private/
 /references/
 backup/
-out/
 .claude/settings.local.json
 
 # 不公开分发的外置素材（全部可选，缺省自动降级）

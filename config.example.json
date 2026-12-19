@@ -1,7 +1,7 @@
 {
   "contentDir": "workspace",
   "mediaDir": "media",
-  "deliverablesDir": "deliverables",
+  "outDir": "out",
   "scratchDir": "scratch",
   "onedragonRepo": "",
   "qwenTtsDir": "",

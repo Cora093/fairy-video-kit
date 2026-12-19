@@ -9,9 +9,9 @@
 ```bash
 npm install
 npm run studio                 # 浏览器预览公开模板；传入 <id> 可单期隔离预览
-npm run render -- demo         # 交互选择生成方向后渲染（deliverables/demo/releases/）
+npm run render -- demo         # 交互选择生成方向后渲染（out/demo/）
 npm run render -- demo --dir=v # 直接指定：h 横屏 / v 竖屏 / both 双轨
-npm run cover -- demo          # 渲染 16:9、4:3 与 9:16 封面（deliverables/demo/covers/）
+npm run cover -- demo          # 渲染 16:9、4:3 与 9:16 封面（out/demo/）
 npm run guide                  # 输出裁切安全区指引（scratch/guide/safe-area.png）
 ```
 
@@ -55,7 +55,6 @@ scripts/
   sync_vo.mjs                         # 通用配音同步（计算时长与 60fps 口型包络）
   tts_qwen3.py                        # Fairy 参考语音合成脚本（Qwen3-TTS 零样本克隆）
   frames.mts                          # 查询章节与关键词全局帧
-  archive_media.mjs                   # 将已发布期次素材从 media/active/ 迁至 media/archive/
 voice/fairy/                          # 精选 Fairy 参考干声（r0~r3）、清单与声纹均值基准
 src/
   Root.tsx                            # 公开模板默认入口（仅注册 demo / release / kit-guide）
@@ -65,7 +64,7 @@ src/
     release/                          # 版本速报模板示例（内容由 release.json 驱动）
 ```
 
-> 私有业务期次、大体积媒体、最终交付物与临时审片产物分别放在本地忽略的 `workspace/`、`media/{active,archive,references}/`、`deliverables/<id>/` 与 `scratch/`，不进入本公开仓库。
+> 私有业务期次、大体积媒体、最终成片与封面以及临时审片产物分别放在本地忽略的 `workspace/`、`media/<id>/`（含 `media/shared/`、`media/references/`）、`out/<id>/` 与 `scratch/`，不进入本公开仓库。
 
 ## 默认主题与组件（`src/kit/`）
 
@@ -83,10 +82,10 @@ src/
 | `public/bgm/*` | 全局外置底乐 | 自动回退到内置 `public/sfx/bed.wav` | 放入任意音频即生效；也可传 `--props='{"bgm":"none"}'` 静音 |
 | `public/avatars/<login>.png` | 成员 / 贡献者头像 | `OpenScene` 自动渲染同尺寸首字母徽章 | 按名单放入对应 png |
 | `voice/fairy-local/` | 本机替换用 Fairy 参考干声（格式同 `voice/fairy/`） | `scripts/tts_qwen3.py` 使用内置 `voice/fairy/` | 放入参考干声与 `refs.json`，存在即优先使用 |
-| `media/active/<id>/vo/`（全新克隆可用 `public/videos/<id>/vo/`） | 逐句配音 | 无声预览（按 `voManifest.json` 驱动时长与口型） | 运行 `python scripts/tts_qwen3.py <id>` 或手动放入音频后运行 `npm run vo:sync -- <id>` |
-| `media/active/<id>/clips/` | 实机录像片段 | `ClipWindow` 自动渲染同风格暗色占位框 | 放入静音、1280×720 的 mp4 文件 |
-| `media/active/<id>/shots/` | 界面截图 | `ShotWindow` 自动渲染暗色占位框 | 放入对应图片文件 |
-| `media/active/shared/` | 跨期复用素材（在 `meta.json` 的 `mediaDeps` 声明 `"shared"`） | 自动降级占位 | 放入共用录像/图片后在目标片 `meta.json` 声明 `mediaDeps` |
+| `media/<id>/vo/`（全新克隆可用 `public/videos/<id>/vo/`） | 逐句配音 | 无声预览（按 `voManifest.json` 驱动时长与口型） | 运行 `python scripts/tts_qwen3.py <id>` 或手动放入音频后运行 `npm run vo:sync -- <id>` |
+| `media/<id>/clips/` | 实机录像片段 | `ClipWindow` 自动渲染同风格暗色占位框 | 放入静音、1280×720 的 mp4 文件 |
+| `media/<id>/shots/` | 界面截图 | `ShotWindow` 自动渲染暗色占位框 | 放入对应图片文件 |
+| `media/shared/` | 跨期复用素材（在 `meta.json` 的 `mediaDeps` 声明 `"shared"`） | 自动降级占位 | 放入共用录像/图片后在目标片 `meta.json` 声明 `mediaDeps` |
 
 ## Fairy 语音合成（可选）
 

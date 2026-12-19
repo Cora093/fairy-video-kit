@@ -76,7 +76,7 @@ if (mode === 'video') {
   const d = new Date();
   const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
   const note = noteParts.join('-');
-  const outDir = flags.out ? path.resolve(flags.out) : path.join(video.deliverablesDir, 'releases');
+  const outDir = flags.out ? path.resolve(flags.out) : video.outDir;
   fs.mkdirSync(outDir, { recursive: true });
 
   const session = prepareRenderSession(video, paths, { keepStaging: Boolean(flags['keep-staging']) });
@@ -147,7 +147,7 @@ if (mode === 'video') {
     console.error(`--only 只接受 16x9 / 4x3 / 9x16，收到：${flags.only}`);
     process.exit(1);
   }
-  const outDir = flags.out ? path.resolve(flags.out) : path.join(video.deliverablesDir, 'covers');
+  const outDir = flags.out ? path.resolve(flags.out) : video.outDir;
   fs.mkdirSync(outDir, { recursive: true });
 
   const session = prepareRenderSession(video, paths, { keepStaging: Boolean(flags['keep-staging']) });

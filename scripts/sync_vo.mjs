@@ -1,5 +1,5 @@
 // 同步一部片子的配音清单（纯 Node + ffmpeg，零 Python 依赖，支持任意 TTS 或真人录音）。
-// 自动定位片子源码目录（workspace/episodes/** 或 src/templates/*）与配音目录（media/active/<slug>/vo 或 public/videos/<id>/vo），
+// 自动定位片子源码目录（workspace/episodes/** 或 src/templates/*）与配音目录（media/<slug>/vo 或 public/videos/<id>/vo），
 // 计算时长与 60fps 响度包络，写入 <片子目录>/voManifest.json。缺少音频的句子按 4.5 字/秒估算时长并标记 placeholder。
 // 用法：npm run vo:sync -- <片子id> [--content-dir=<目录>] [--media-dir=<目录>]
 import { spawnSync } from 'node:child_process';

@@ -25,7 +25,7 @@ description: >-
 - 编写或润色 Fairy 风格旁白前，先读取 `references/fairy-persona.md`（人设称呼、句式节奏、OOC 禁区与正反例）。
 - 编辑片子目录下的 `lines.json`（每句含 `id`、`scene`、`text`；需调整 TTS 停顿或读音时可加可选 `tts` 字段，`text` 仍驱动字幕与对位；画面需要演示时间时可加可选 `pause` 字段，单位为秒）。
 - 修改任意句子的 `text` 后，核对该片 TSX 文件中所有 `sayAt(lineId, word)`，确保每个 `word` 都原样出现在对应 `text` 中（缺失会在运行时抛错）。
-- 增删台词或增改配音后，运行 `npm run vo:sync -- <id>` 刷新 `voManifest.json`（自动从 `media/active/<slug>/vo/` 读取音频；无音频句子自动估算占位时长）。
+- 增删台词或增改配音后，运行 `npm run vo:sync -- <id>` 刷新 `voManifest.json`（自动从 `media/<slug>/vo/` 读取音频；无音频句子自动估算占位时长）。
 - **完成判据**：`voManifest.json` 与 `lines.json` 一致，且 `npm run typecheck`（业务片另跑 `npx tsc -p workspace/tsconfig.json --noEmit`）通过。
 
 ### 3. 编排场景
@@ -33,7 +33,7 @@ description: >-
 - **镜头坐标横竖各一套**：在该片 `data.ts` 里按 `Record<Orient, …>` 写 `STAGE` 与 `EYE_POS`。竖屏画布 1080 宽，电子瞳直径通常要放大到接近画宽才撑得住构图，不能沿用横屏 380px。
 - **竖屏构图约定**：16:9 实机素材走全幅通栏 `x=0, w=1080`，高 607（约 1/3 屏），`y≈520`；标题带在上（180–430），字幕带走 `L.subtitle.bottom≈300`；片尾卡竖排居中。上下留白用标题与字幕填，不做裁切放大。
 - **录制规范**：竖屏用到的实机素材按「裁切安全区指引」录（运行 `npm run guide` 生成 `scratch/guide/safe-area.png`）：关键数值/UI 判定点放中央 60%，画面内文字源字号 ≥48px，四周 5% 与底部 220px 不放信息。
-- **跨期素材引用**：如需复用其他期次的实机素材，将其放入 `media/active/shared/` 并在本片 `meta.json` 添加 `"mediaDeps": ["shared"]`，代码中引用 `videos/shared/...`。
+- **跨期素材引用**：如需复用其他期次的实机素材，将其放入 `media/shared/` 并在本片 `meta.json` 添加 `"mediaDeps": ["shared"]`，代码中引用 `videos/shared/...`。
 - 动画入场、标签弹出与音效时刻统一用 `sayAt(lineId, word)` 锚定；换场保持 `FairyStage` 连续，场景主体包在 `SceneFade` 中并配 `whoosh` 音效。
 - **完成判据**：类型检查零错误；若出竖屏，核对帧里字幕不超两行、无元素越界。
 
@@ -41,22 +41,21 @@ description: >-
 - 查章节区间与关键词全局帧：`npm run frames -- <id> [lineId:word ...]`。
 - 输出半分辨率核对图到 `scratch/check/<id>/`：`npm run stills -- <id> - <帧1,帧2,...> --dir=h|v|both`，逐张查看生成图片，确认对位准确、文字清晰、元素无遮挡。双轨时两条都看。
 - 渲染定稿成品（方向按第 1 步的结论传，不要默认横屏）：
-  - 正片：`npm run render -- <id> --dir=h|v|both [备注]` → `deliverables/<slug>/releases/<标题>_<时间>[_横屏|_竖屏][_<备注>]_原画.mp4` 与 `_预览.mp4`。
-  - 封面：`npm run cover -- <id>`（可用 `--only=16x9|4x3|9x16`）→ `deliverables/<slug>/covers/<id>_cover_<比例>.png`。
+  - 正片：`npm run render -- <id> --dir=h|v|both [备注]` → `out/<slug>/<标题>_<时间>[_横屏|_竖屏][_<备注>]_原画.mp4` 与 `_预览.mp4`。
+  - 封面：`npm run cover -- <id>`（可用 `--only=16x9|4x3|9x16`）→ `out/<slug>/<id>_cover_<比例>.png`。
   - 素材指引：有竖屏成片时运行 `npm run guide` → `scratch/guide/safe-area.png`。
-- 更新 `publish.md` 记录定稿成片/封面清单、标题、简介、标签与发布状态，同步副本至 `deliverables/<slug>/publish.md`。
-- 期次发布归档后，可运行 `npm run archive:media -- <id>` 将活跃素材移至 `media/archive/`。
-- **完成判据**：核对图已逐张目视确认、成品文件已输出到 `deliverables/<slug>/`、`publish.md` 已更新。
+- 更新 `publish.md` 记录定稿成片/封面清单、标题、简介、标签与发布状态，同步副本至 `out/<slug>/publish.md`。
+- **完成判据**：核对图已逐张目视确认、成品文件已输出到 `out/<slug>/`、`publish.md` 已更新。
 
 ## 封面产出要求
 
-先明确视频属于「普通视频」还是「课程」，按对应规格输出到 `deliverables/<slug>/covers/`；排版保持右下角留空给平台时长或状态角标，导出后逐张目视核对。
+先明确视频属于「普通视频」还是「课程」，按对应规格输出到 `out/<slug>/`；排版保持右下角留空给平台时长或状态角标，导出后逐张目视核对。
 
 | 类型 | 封面版本 | 尺寸与比例 | 格式与大小 | 渲染方式 |
 |---|---|---|---|---|
-| 普通视频 | 16:9（1 张） | `1920×1080`（16:9） | PNG / JPEG | `npm run cover -- <id>` → `deliverables/<slug>/covers/<id>_cover_16x9.png` |
-| 普通视频 | 4:3（1 张） | `1440×1080`（4:3） | PNG / JPEG | `npm run cover -- <id>` → `deliverables/<slug>/covers/<id>_cover_4x3.png` |
-| 普通视频 | 9:16（1 张，竖屏成片必备） | `1080×1920`（9:16） | PNG / JPEG | `npm run cover -- <id>` → `deliverables/<slug>/covers/<id>_cover_9x16.png` |
+| 普通视频 | 16:9（1 张） | `1920×1080`（16:9） | PNG / JPEG | `npm run cover -- <id>` → `out/<slug>/<id>_cover_16x9.png` |
+| 普通视频 | 4:3（1 张） | `1440×1080`（4:3） | PNG / JPEG | `npm run cover -- <id>` → `out/<slug>/<id>_cover_4x3.png` |
+| 普通视频 | 9:16（1 张，竖屏成片必备） | `1080×1920`（9:16） | PNG / JPEG | `npm run cover -- <id>` → `out/<slug>/<id>_cover_9x16.png` |
 | 课程 | 横版封面（1 张） | 建议 ≥ `1146×717`，最低 ≥ `960×600`（16:10） | PNG / JPEG，≤ 5 MB | 在片子 `register.tsx` 注册 `<Still>` 后用 `npx remotion still` 渲染 |
 | 课程 | 竖版封面（1 张） | 建议 `412×550`（约 3:4） | PNG / JPEG，≤ 5 MB | 在片子 `register.tsx` 注册 `<Still>` 后用 `npx remotion still` 渲染 |
 
@@ -65,10 +64,10 @@ description: >-
 
 ## 可选素材约定（按需放入，缺省自动降级）
 
-- **配音（`media/active/<slug>/vo/<lineId>.(wav|mp3|m4a|ogg|flac|aac)`）**：增改音频后必须运行 `npm run vo:sync -- <id>`。
+- **配音（`media/<slug>/vo/<lineId>.(wav|mp3|m4a|ogg|flac|aac)`）**：增改音频后必须运行 `npm run vo:sync -- <id>`。
 - **底乐（`public/bgm/*`）**：默认 `bgm: "auto"` 播放 `public/bgm/` 下首个音频，目录为空回退内置 `public/sfx/bed.wav`。
-- **实机与截图（`media/active/<slug>/clips/*.mp4`、`shots/*.png`）**：缺文件时 `ClipWindow` / `ShotWindow` 自动渲染同风格暗色占位框。
-- **跨期共享素材（`media/active/shared/`）**：在目标片 `meta.json` 声明 `"mediaDeps": ["shared"]`，代码中引用 `videos/shared/...`。
+- **实机与截图（`media/<slug>/clips/*.mp4`、`shots/*.png`）**：缺文件时 `ClipWindow` / `ShotWindow` 自动渲染同风格暗色占位框。
+- **跨期共享素材（`media/shared/`）**：在目标片 `meta.json` 声明 `"mediaDeps": ["shared"]`，代码中引用 `videos/shared/...`。
 - **头像（`public/avatars/<login>.png`）**：缺文件时 `OpenScene` 自动渲染同尺寸暗色首字母徽章。
 
 ## Fairy 配音合成（参考流程）
@@ -83,6 +82,6 @@ python scripts/tts_qwen3.py <id> --ref r2 --n 5  # 切换参考风格并按声�
 
 ## 硬性约定
 
-- **严禁把各期大体积视频或临时文件放入 `public/`**；`public/` 仅保留全局轻量公共底包（`sfx/`、`bgm/`、`avatars/`），临时审片图、候选 `.npy`、日志一律放 `scratch/`，最终成片与封面一律放 `deliverables/<slug>/`。
+- **严禁把各期大体积视频或临时文件放入 `public/`**；`public/` 仅保留全局轻量公共底包（`sfx/`、`bgm/`、`avatars/`），临时审片图、候选 `.npy`、日志一律放 `scratch/`，最终成片与封面一律放 `out/<slug>/`。
 - 每次新增或替换配音文件后立即执行 `npm run vo:sync -- <id>`，避免旧 `voManifest.json` 导致口型错位或音频截断。
 - 框架改动提交到根仓，业务期次提交到 `workspace/` 私有仓；保持两者完全独立。

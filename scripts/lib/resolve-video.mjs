@@ -32,7 +32,7 @@ export function takeFlags(argv) {
     '--out',
     '--content-dir',
     '--media-dir',
-    '--deliverables-dir',
+    '--out-dir',
     '--scratch-dir',
   ]);
   const boolFlags = new Set(['--include-archive', '--keep-staging']);
@@ -62,7 +62,7 @@ export function takeFlags(argv) {
   return { flags, rest };
 }
 
-/** 统一解析内容仓、媒体区、交付区、临时区路径（CLI > 环境变量 > config.local.json > 默认值） */
+/** 统一解析内容仓、媒体区、成片输出区、临时区路径（CLI > 环境变量 > config.local.json > 默认值） */
 export function getPaths(flags = {}) {
   const cfg = readLocalConfig();
   return {
@@ -72,10 +72,7 @@ export function getPaths(flags = {}) {
     legacyVideosDir: path.join(ROOT, 'src', 'videos'),
     contentDir: resolveMaybeRelative(flags['content-dir'] || process.env.FAIRY_CONTENT_DIR || cfg.contentDir, 'workspace'),
     mediaDir: resolveMaybeRelative(flags['media-dir'] || process.env.FAIRY_MEDIA_DIR || cfg.mediaDir, 'media'),
-    deliverablesDir: resolveMaybeRelative(
-      flags['deliverables-dir'] || process.env.FAIRY_DELIVERABLES_DIR || cfg.deliverablesDir,
-      'deliverables',
-    ),
+    outDir: resolveMaybeRelative(flags['out-dir'] || process.env.FAIRY_OUT_DIR || cfg.outDir, 'out'),
     scratchDir: resolveMaybeRelative(flags['scratch-dir'] || process.env.FAIRY_SCRATCH_DIR || cfg.scratchDir, 'scratch'),
   };
 }
@@ -121,24 +118,21 @@ function buildDescriptor(dir, kind, paths, rel = '') {
   const aliases = Array.isArray(meta.aliases) ? meta.aliases : [];
   const mediaKey = meta.mediaId || slug;
 
-  // 解析读取用媒体目录（优先 media/active，其次 media/archive，兼容旧 public/videos）
+  // 解析读取用媒体目录（优先 media/<id>，兼容旧 public/videos）
   const readCandidates = [
-    path.join(paths.mediaDir, 'active', mediaKey),
-    path.join(paths.mediaDir, 'active', slug),
-    path.join(paths.mediaDir, 'active', id),
-    path.join(paths.mediaDir, 'archive', mediaKey),
-    path.join(paths.mediaDir, 'archive', slug),
-    path.join(paths.mediaDir, 'archive', id),
+    path.join(paths.mediaDir, mediaKey),
+    path.join(paths.mediaDir, slug),
+    path.join(paths.mediaDir, id),
     path.join(paths.publicDir, 'videos', id),
     path.join(paths.publicDir, 'videos', slug),
   ];
   const existingMediaRoot = readCandidates.find((p) => fs.existsSync(p)) || null;
 
-  // 写入 vo 时的目标目录：公开模板在无 media/active 时回落 public/videos/<id>/vo，保持全新克隆体验
+  // 写入 vo 时的目标目录：公开模板在无 media 目录时回落 public/videos/<id>/vo，保持全新克隆体验
   const defaultMediaRoot =
-    kind === 'template' && !fs.existsSync(path.join(paths.mediaDir, 'active'))
+    kind === 'template' && !fs.existsSync(paths.mediaDir)
       ? path.join(paths.publicDir, 'videos', id)
-      : path.join(paths.mediaDir, 'active', mediaKey);
+      : path.join(paths.mediaDir, mediaKey);
 
   return {
     id,
@@ -158,7 +152,7 @@ function buildDescriptor(dir, kind, paths, rel = '') {
     mediaRoot: existingMediaRoot,
     voWriteDir: path.join(existingMediaRoot || defaultMediaRoot, 'vo'),
     mediaDeps: Array.isArray(meta.mediaDeps) ? meta.mediaDeps : [],
-    deliverablesDir: path.join(paths.deliverablesDir, slug),
+    outDir: path.join(paths.outDir, slug),
     scratchCheckDir: path.join(paths.scratchDir, 'check', slug),
   };
 }
@@ -235,8 +229,7 @@ function toImportPath(absPath) {
 
 function resolveMediaDepTarget(depName, paths) {
   const candidates = [
-    path.join(paths.mediaDir, 'active', depName),
-    path.join(paths.mediaDir, 'archive', depName),
+    path.join(paths.mediaDir, depName),
     path.join(paths.publicDir, 'videos', depName),
   ];
   return candidates.find((p) => fs.existsSync(p)) || null;
@@ -327,8 +320,8 @@ export function prepareRenderSession(video, paths, { keepStaging = false } = {})
     }
   }
 
-  // 4. 生成单期动态 Remotion 入口（按 slug 固定路径复用 Webpack 缓存，避免每次随机路径导致缓存膨胀）
-  const entriesDir = path.join(paths.scratchDir, '_staging', '_entries');
+  // 4. 生成单期动态 Remotion 入口（按 slug 固定路径复用 Webpack 缓存，与 _staging 临时联接分离）
+  const entriesDir = path.join(paths.scratchDir, '_entries');
   fs.mkdirSync(entriesDir, { recursive: true });
   const entryPath = path.join(entriesDir, `${video.slug}.entry.tsx`);
   const stylePath = toImportPath(path.join(ROOT, 'src', 'style.css'));

@@ -44,7 +44,7 @@ export function findVoFile(videoId: string, lineId: string, hintedFile?: string)
   return findAudioIn(`videos/${videoId}/vo`, prefs);
 }
 
-/** 查找跨期共享素材（位于 media/active/shared/，渲染期挂载到 videos/shared/） */
+/** 查找跨期共享素材（位于 media/shared/，渲染期挂载到 videos/shared/） */
 export function resolveSharedMedia(relPath: string): string | null {
   const norm = normalizePath(relPath).replace(/^videos\/shared\//, '');
   return resolveStaticFile(`videos/shared/${norm}`);

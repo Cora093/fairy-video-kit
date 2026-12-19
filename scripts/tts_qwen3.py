@@ -93,20 +93,20 @@ def resolve_video_paths(video_query: str, content_dir: Path, media_dir: Path) ->
     vid_id = meta.get("id") or slug
     media_key = meta.get("mediaId") or slug
 
-    # 优先沿用已有 vo 目录，否则写到 media/active/<slug>/vo（公开模板无 media/active 时回落 public/videos/<id>/vo）
+    # 优先沿用已有 vo 目录，否则写到 media/<slug>/vo（公开模板无 media 目录时回落 public/videos/<id>/vo）
     existing = [
-        media_dir / "active" / media_key / "vo",
-        media_dir / "active" / slug / "vo",
-        media_dir / "active" / vid_id / "vo",
+        media_dir / media_key / "vo",
+        media_dir / slug / "vo",
+        media_dir / vid_id / "vo",
         ROOT / "public" / "videos" / vid_id / "vo",
         ROOT / "public" / "videos" / slug / "vo",
     ]
     out_dir = next((p for p in existing if p.exists()), None)
     if out_dir is None:
-        if kind == "template" and not (media_dir / "active").exists():
+        if kind == "template" and not media_dir.exists():
             out_dir = ROOT / "public" / "videos" / vid_id / "vo"
         else:
-            out_dir = media_dir / "active" / media_key / "vo"
+            out_dir = media_dir / media_key / "vo"
 
     return vdir, out_dir, slug
 
@@ -137,7 +137,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--device", default=None, help="推理设备，如 cuda:0 / cpu（默认有 CUDA 用 cuda:0）")
     p.add_argument("--dtype", choices=["bfloat16", "float16", "float32"], default=None, help="模型精度（默认 CUDA 用 bfloat16，CPU 用 float32）")
     p.add_argument("--overwrite", action="store_true", help="覆盖已存在的 wav 文件")
-    p.add_argument("--out-dir", default=None, help="自定义输出目录（默认自动定位到 media/active/<slug>/vo 或 public/videos/<id>/vo）")
+    p.add_argument("--out-dir", default=None, help="自定义输出目录（默认自动定位到 media/<slug>/vo 或 public/videos/<id>/vo）")
     p.add_argument("--no-sync", action="store_true", help="合成完成后不自动运行 scripts/sync_vo.mjs")
     return p.parse_args()
 
