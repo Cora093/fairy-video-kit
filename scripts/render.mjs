@@ -3,8 +3,8 @@
 // 用法：
 //   npm run render -- <片子id> [--dir=h|v|both] [--content-dir=<目录>] [--out=<目录>] [备注]
 //   npm run cover  -- <片子id> [--only=16x9|4x3|9x16] [--content-dir=<目录>] [--out=<目录>]
-//   npm run stills -- <片子id> <输出目录|-> <帧号,逗号分隔> [--dir=h|v|both] [--content-dir=<目录>] ['<名称>={"outro":"light"}']
-//   npm run guide  [--out=<目录>]
+//   npm run stills -- <片子id> <输出目录|-> <帧号,逗号分隔> [--dir=h|v|both] [--safe-area] [--content-dir=<目录>] ['<名称>={"outro":"light"}']
+//   npm run guide  [--only=crop|interactive] [--out=<目录>]
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -187,20 +187,31 @@ if (mode === 'video') {
   const paths = getPaths(flags);
   const outDir = flags.out ? path.resolve(flags.out) : path.join(paths.scratchDir, 'guide');
   fs.mkdirSync(outDir, { recursive: true });
+  const allGuides = [
+    ['crop', 'kit-guide', 'safe-area.png'],
+    ['interactive', 'kit-guide-interactive', 'interactive-safe-area.png'],
+  ];
+  const want = flags.only ? allGuides.filter(([tag]) => tag === flags.only) : allGuides;
+  if (!want.length) {
+    console.error(`--only 只接受 crop / interactive，收到：${flags.only}`);
+    process.exit(1);
+  }
   const serveUrl = await bundle({
     entryPoint: path.resolve(ROOT, 'src/index.ts'),
     publicDir: null,
     webpackOverride: kitWebpackOverride,
   });
-  const composition = await selectComposition({ serveUrl, id: 'kit-guide' });
-  const output = path.join(outDir, 'safe-area.png');
-  await renderStill({ serveUrl, composition, frame: 0, output });
-  console.log('done', output);
+  for (const [, compId, fileName] of want) {
+    const composition = await selectComposition({ serveUrl, id: compId });
+    const output = path.join(outDir, fileName);
+    await renderStill({ serveUrl, composition, frame: 0, output });
+    console.log('done', output);
+  }
 } else if (mode === 'stills') {
   const [videoQuery, rawOutDir, framesArg, ...variants] = rest;
   if (!videoQuery || !rawOutDir || !framesArg) {
     console.error(
-      "用法：npm run stills -- <片子id> <输出目录|-> <帧号,逗号分隔> [--dir=h|v|both] [--content-dir=<目录>] '<名称>={}' ...",
+      "用法：npm run stills -- <片子id> <输出目录|-> <帧号,逗号分隔> [--dir=h|v|both] [--safe-area] [--content-dir=<目录>] '<名称>={}' ...",
     );
     process.exit(1);
   }
@@ -225,7 +236,11 @@ if (mode === 'video') {
       for (const v of variants.length ? variants : ['v={}']) {
         const i = v.indexOf('=');
         const name = v.slice(0, i);
-        const inputProps = { bgm: 'none', ...JSON.parse(v.slice(i + 1)) };
+        const inputProps = {
+          bgm: 'none',
+          ...(flags['safe-area'] ? { showSafeArea: true } : {}),
+          ...JSON.parse(v.slice(i + 1)),
+        };
         const composition = await selectComposition({ serveUrl, id: `${video.id}${surg}`, inputProps });
         for (const frame of frames) {
           const outFile = path.join(outDir, `${name}_${frame}${tag}.png`);

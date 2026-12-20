@@ -1,5 +1,6 @@
 // 时间轴与逐字对位：由台本和配音清单（voManifest.json）驱动，换配音或改台词时自动重排。
 import { FPS } from './theme';
+import { LANDSCAPE_INTERACTIVE_SECONDS } from './layout';
 
 /** 台本里的一句（src/videos/<片子>/lines.json）。tts 是只给 TTS 念的写法，字幕仍用 text */
 export interface Line<S extends string = string> {
@@ -127,4 +128,36 @@ export function sceneOf<S extends string>(tl: Timeline<S>, id: S): SceneSpan<S> 
 
 export function linesOf<S extends string>(tl: Timeline<S>, scene: S): TimedLine<S>[] {
   return tl.lines.filter((l) => l.scene === scene);
+}
+
+export interface InteractiveWindow {
+  /** 互动安全区起始帧（含） */
+  from: number;
+  /** 互动安全区结束帧（不含） */
+  to: number;
+  /** 时长（帧） */
+  dur: number;
+}
+
+/**
+ * 可选辅助：当本期计划在横屏片尾放平台外置互动组件时，确保片尾至少留足指定秒数（默认 5 秒 = 300 帧）。
+ * 不修改原 Gaps 对象；无需片尾留白时直接不调用即可。
+ */
+export function withInteractiveTail(g: Gaps, seconds = LANDSCAPE_INTERACTIVE_SECONDS): Gaps {
+  return { ...g, tail: Math.max(g.tail, Math.round(seconds * FPS)) };
+}
+
+/**
+ * 计算片尾横屏互动安全区参考区间（默认取全片最后 5 秒 = 300 帧），并回报最后一句台词后的实际静默帧数。
+ */
+export function tailInteractiveWindow(
+  tl: Timeline,
+  seconds = LANDSCAPE_INTERACTIVE_SECONDS,
+): InteractiveWindow & { tailFrames: number; hasFullTail: boolean } {
+  const target = Math.round(seconds * FPS);
+  const to = tl.total;
+  const from = Math.max(0, to - target);
+  const lastEnd = tl.lines.reduce((m, l) => Math.max(m, l.from + l.dur), 0);
+  const tailFrames = Math.max(0, to - lastEnd);
+  return { from, to, dur: to - from, tailFrames, hasFullTail: tailFrames >= target };
 }

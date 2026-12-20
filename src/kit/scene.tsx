@@ -307,6 +307,9 @@ export const OpenScene: React.FC<
 };
 
 // ---------------------------------------------------------------- 片尾（口号 + 品牌卡，全部参数化）
+/** 横屏片尾为平台外置互动组件（三连/关注/投票，在平台后台添加）按需让位的布局模式；竖屏下自动忽略 */
+export type OutroInteractiveLayout = 'default' | 'compact-top' | 'shift-left';
+
 export const OutroScene: React.FC<
   SceneProps & {
     dark?: boolean;
@@ -316,6 +319,8 @@ export const OutroScene: React.FC<
     subtitle?: string;
     logoSrc?: string;
     pills?: string[];
+    /** 横屏互动安全区布局：default 保持原居中位；compact-top 上收留出底部互动区；shift-left 左对齐留出右侧互动区 */
+    interactiveLayout?: OutroInteractiveLayout;
   }
 > = ({
   frame,
@@ -327,11 +332,19 @@ export const OutroScene: React.FC<
   subtitle = 'DEFAULT THEME · VIDEO KIT',
   logoSrc,
   pills = ['官网 / 仓库链接', '开源 · 轻量', 'Remotion 工作流'],
+  interactiveLayout = 'default',
 }) => {
   const ink = dark ? FC.white : FC.ink;
   const mark = dark ? FC.accent : '#2741D9';
   const L = useLayout();
   const O = L.outro;
+  const landscapeMode: OutroInteractiveLayout = L.orient === 'landscape' ? interactiveLayout : 'default';
+  const shiftLeft = landscapeMode === 'shift-left';
+  const compactTop = landscapeMode === 'compact-top';
+  const sloganTopY = compactTop ? Math.min(O.sloganTop, 540) : O.sloganTop;
+  const cardTopY = compactTop ? 515 : shiftLeft ? 540 : O.cardTop;
+  const cardRight = shiftLeft ? 640 : L.margin;
+  const cardMaxW = L.W - L.margin - cardRight;
   const sloganSize = O.titleSize - 4;
   const l0 = lines[0];
   const l1 = lines[1] ?? lines[0];
@@ -349,9 +362,9 @@ export const OutroScene: React.FC<
           style={{
             position: 'absolute',
             left: L.margin,
-            right: L.margin,
-            top: O.sloganTop,
-            textAlign: 'center',
+            right: cardRight,
+            top: sloganTopY,
+            textAlign: shiftLeft ? 'left' : 'center',
             opacity: slogan * sloganOut,
             transform: `translateY(${(1 - slogan) * 30}px)`,
             fontFamily: FF.sans,
@@ -369,11 +382,11 @@ export const OutroScene: React.FC<
           style={{
             position: 'absolute',
             left: L.margin,
-            right: L.margin,
-            top: O.cardTop,
+            right: cardRight,
+            top: cardTopY,
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
+            alignItems: shiftLeft ? 'flex-start' : 'center',
             opacity: card,
             transform: `translateY(${(1 - card) * 30}px)`,
           }}
@@ -420,7 +433,7 @@ export const OutroScene: React.FC<
                   letterSpacing: 4,
                   color: dark ? 'rgba(200,220,255,0.7)' : FC.inkMuted,
                   marginTop: 8,
-                  maxWidth: L.W - L.margin * 2,
+                  maxWidth: cardMaxW,
                 }}
               >
                 {subtitle}
@@ -432,10 +445,10 @@ export const OutroScene: React.FC<
               style={{
                 display: 'flex',
                 flexWrap: 'wrap',
-                justifyContent: 'center',
+                justifyContent: shiftLeft ? 'flex-start' : 'center',
                 gap: O.stacked ? 12 : 16,
-                marginTop: O.stacked ? 30 : 34,
-                maxWidth: L.W - L.margin * 2,
+                marginTop: compactTop ? 24 : O.stacked ? 30 : 34,
+                maxWidth: cardMaxW,
               }}
             >
               {pills.map((t, i) => (

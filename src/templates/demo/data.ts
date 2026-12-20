@@ -2,19 +2,21 @@
 import lines from './lines.json';
 import manifest from './voManifest.json';
 import meta from './meta.json';
-import { buildTimeline, Gaps, Line, makeSayAt, VoManifest } from '../../kit/timeline';
+import { buildTimeline, Gaps, Line, makeSayAt, tailInteractiveWindow, VoManifest } from '../../kit/timeline';
 import type { Orient } from '../../kit/layout';
 
 export { meta };
 
 export type SceneId = 'intro' | 'showcase' | 'outro';
 
+// 按需留出横屏 5 秒外置互动区时，可从 ../../kit/timeline 引入 withInteractiveTail 包裹 GAPS（片尾留足 300 帧），或在某句台词加 pause: 5
 const GAPS: Gaps = { leadIn: 60, inScene: 16, scene: 48, tail: 120 };
 
 const LINES = lines as Line<SceneId>[];
 const MANIFEST = manifest as VoManifest;
 
 export const timeline = buildTimeline(LINES, MANIFEST, GAPS);
+export const interactiveWindow = tailInteractiveWindow(timeline);
 export const sayAt = makeSayAt(LINES, MANIFEST);
 
 /** 电子瞳在各章节的位置；换场时 30 帧内插值。横竖各一套：竖屏宽 1080，瞳要明显放大才撑得住构图 */

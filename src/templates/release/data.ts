@@ -3,7 +3,7 @@ import lines from './lines.json';
 import manifest from './voManifest.json';
 import meta from './meta.json';
 import release from './release.json';
-import { buildTimeline, Gaps, Line, makeCueAt, makeSayAt, VoManifest } from '../../kit/timeline';
+import { buildTimeline, Gaps, Line, makeCueAt, makeSayAt, tailInteractiveWindow, VoManifest } from '../../kit/timeline';
 import { ReleaseData, releaseKeywords } from '../../kit/release';
 
 export { meta };
@@ -11,6 +11,7 @@ export { meta };
 /** hero / overview / 每项一章（c1…cN，与 release.json 的 items[].scene 对应）/ notice / outro */
 export type SceneId = string;
 
+// 按需留出横屏 5 秒外置互动区时，可从 ../../kit/timeline 引入 withInteractiveTail 包裹 GAPS（片尾留足 300 帧），或在某句台词加 pause: 5
 const GAPS: Gaps = { leadIn: 60, inScene: 16, scene: 48, tail: 120 };
 
 const LINES = lines as Line<SceneId>[];
@@ -18,6 +19,7 @@ const MANIFEST = manifest as VoManifest;
 
 export const RELEASE = release as ReleaseData;
 export const timeline = buildTimeline(LINES, MANIFEST, GAPS);
+export const interactiveWindow = tailInteractiveWindow(timeline);
 export const sayAt = makeSayAt(LINES, MANIFEST);
 export const cueAt = makeCueAt(timeline, sayAt);
 

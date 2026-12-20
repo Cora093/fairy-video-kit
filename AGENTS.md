@@ -21,6 +21,8 @@
 ## 制作约定
 
 - **双轨同源**：每部片子按 `meta.json` 的 `tracks` 注册 `<id>`（横屏）与 `<id>-vert`（竖屏），共用 `Video.tsx` 与台本；组件用 `useLayout()`（`src/kit/layout.ts`）自动取当前画幅令牌，镜头坐标在 `data.ts` 的 `STAGE` / `EYE_POS` 里按 `orient` 各给一套。渲染时必须先问用户方向（`--dir=h|v|both`），不要默认出横屏。
+- **横屏 5 秒互动组件安全区（按需留出）**：平台互动组件（例如 B 站三连/关注卡片、关联视频、投票组件）均在**平台后台外置添加**，不画进视频画面。横屏 `1920×1080` 视每期内容与投放情况决定是否预留约 **5 秒**（300 帧 @ 60fps），以及放片尾（`withInteractiveTail(GAPS)`）或放中段（`pause: 5`）；留出时将此 5 秒计入总时长预算（竖屏不额外加）。需避让时，核心画面/字幕/Logo 避开右侧（`x: 1320–1800, y: 160–780`）或底部无字幕区（`x: 360–1560, y: 800–944`）与底边 120px 播放器控制条，可按需配合 `OutroScene` `interactiveLayout` 与 `InteractiveSafeOverlay`（仅核对帧 `--safe-area` 预览，正式成片默认关闭）。静态参考见 `npm run guide` → `scratch/guide/interactive-safe-area.png`。
+- **引导性问答投票（可选 · 平台外置）**：每期视频可设计 **1 个引导性问答投票（一般 2 个选项）**，将问题、选项 A、选项 B 与投放位置/时间点记入 `publish.md`，发布时在平台后台外置添加（不画进画面）；无需求时标「无 / 暂不启用」。
 - **竖屏内容侧**：16:9 实机素材在竖屏只占 1080×607（约 1/3 屏），上方标题带、下方字幕带。录制规范见「裁切安全区指引」（`npm run guide` → `scratch/guide/safe-area.png`）。
 - **全新克隆可渲染**：外置素材全部可选且不入库。新增素材类型时，同时实现缺失降级，并更新 `README.md` 的外置素材表。
 - **生成文件**：`voManifest.json` 只由 `npm run vo:sync -- <id>` 生成。

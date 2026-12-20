@@ -6,10 +6,11 @@ import { CyberBurst, SlantPanel } from '../../kit/widgets';
 import { FC, FF } from '../../kit/theme';
 import { Subtitle } from '../../kit/Subtitle';
 import { ClipWindow, OutroScene, SceneFade, SceneTitle, Sfx, Tag } from '../../kit/scene';
+import { InteractiveSafeOverlay } from '../../kit/guide';
 import { linesOf, sceneOf, talkAt } from '../../kit/timeline';
 import { findAudioIn, findVoFile, resolveStaticFile } from '../../kit/assets';
 import { useLayout } from '../../kit/layout';
-import { EYE_POS, KEYWORDS, STAGE, sayAt, timeline } from './data';
+import { EYE_POS, KEYWORDS, STAGE, interactiveWindow, sayAt, timeline } from './data';
 
 /**
  * 默认主题极简示例（约 12 秒）：
@@ -27,6 +28,8 @@ export type DemoProps = {
   speaker?: string;
   /** 右上角旁白标注；仅在检测到配音音频时显示，传空串隐藏 */
   voBadge?: string;
+  /** 仅审片/预览用：叠加横屏 5 秒互动组件安全区辅助线，默认 false（正式成片严禁开启） */
+  showSafeArea?: boolean;
 };
 
 function resolveBgm(bgm: string): { src: string; kind: 'custom' | 'synth' } | null {
@@ -37,7 +40,13 @@ function resolveBgm(bgm: string): { src: string; kind: 'custom' | 'synth' } | nu
   return { src: staticFile('sfx/bed.wav'), kind: 'synth' };
 }
 
-export const DemoVideo: React.FC<DemoProps> = ({ bgm = 'auto', outro: outroMode = 'dark', speaker = 'FAIRY', voBadge = '' }) => {
+export const DemoVideo: React.FC<DemoProps> = ({
+  bgm = 'auto',
+  outro: outroMode = 'dark',
+  speaker = 'FAIRY',
+  voBadge = '',
+  showSafeArea = false,
+}) => {
   const frame = useCurrentFrame();
   const L = useLayout();
   const S = STAGE[L.orient];
@@ -142,7 +151,7 @@ export const DemoVideo: React.FC<DemoProps> = ({ bgm = 'auto', outro: outroMode 
         </SceneFade>
       </Sequence>
 
-      {/* 02 片尾 */}
+      {/* 02 片尾：若需在横屏片尾放置平台外置互动组件，可按需传 interactiveLayout="compact-top"（让底部）或 "shift-left"（让右侧） */}
       <Sequence from={outro.from}>
         <OutroScene
           dark={outroMode === 'dark'}
@@ -187,6 +196,9 @@ export const DemoVideo: React.FC<DemoProps> = ({ bgm = 'auto', outro: outroMode 
           {voBadge}
         </div>
       )}
+
+      {/* 横屏 5 秒互动安全区预览层（默认关闭，仅 Studio 或 stills --safe-area 时开启） */}
+      <InteractiveSafeOverlay show={showSafeArea} from={interactiveWindow.from} durationFrames={interactiveWindow.dur} />
 
       {/* 音频：底乐 + 配音 + 音效 */}
       {bgmTrack?.kind === 'synth' && <Audio src={bgmTrack.src} volume={0.3} loop />}

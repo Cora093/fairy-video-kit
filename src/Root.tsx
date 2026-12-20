@@ -3,7 +3,7 @@ import { Composition, Still } from 'remotion';
 import { FPS } from './kit/theme';
 import { LANDSCAPE, PORTRAIT, FilmLayout } from './kit/layout';
 import { COVER_SIZE } from './kit/cover';
-import { SafeAreaGuide } from './kit/guide';
+import { LandscapeInteractiveGuide, SafeAreaGuide } from './kit/guide';
 import { DemoVideo, DemoProps } from './templates/demo/Video';
 import { meta as demoMeta, timeline as demoTimeline } from './templates/demo/data';
 import { Cover as DemoCover, CoverProps as DemoCoverProps } from './templates/demo/Cover';
@@ -40,6 +40,8 @@ export const RemotionRoot: React.FC = () => (
 
     {/* 裁切安全区指引：横屏录制素材放进竖屏成片时照着录 */}
     <Still id="kit-guide" component={SafeAreaGuide} width={1920} height={1080} />
+    {/* 横屏 5 秒互动组件安全区指引（三连 / 关注 / 2 选项投票避让参考） */}
+    <Still id="kit-guide-interactive" component={LandscapeInteractiveGuide} width={1920} height={1080} />
 
     {/* 版本速报模板示例 */}
     <Composition

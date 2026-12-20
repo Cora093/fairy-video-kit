@@ -35,7 +35,7 @@ export function takeFlags(argv) {
     '--out-dir',
     '--scratch-dir',
   ]);
-  const boolFlags = new Set(['--include-archive', '--keep-staging']);
+  const boolFlags = new Set(['--include-archive', '--keep-staging', '--safe-area']);
 
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -337,12 +337,13 @@ export function prepareRenderSession(video, paths, { keepStaging = false } = {})
       `import React from 'react';`,
       `import { registerRoot, Still } from 'remotion';`,
       `import '${stylePath}';`,
-      `import { SafeAreaGuide } from '${guidePath}';`,
+      `import { LandscapeInteractiveGuide, SafeAreaGuide } from '${guidePath}';`,
       `import { RegisterCompositions } from '${regPath}';`,
       `const DynamicRoot: React.FC = () => (`,
       `  <>`,
       `    <RegisterCompositions />`,
       `    <Still id="kit-guide" component={SafeAreaGuide} width={1920} height={1080} />`,
+      `    <Still id="kit-guide-interactive" component={LandscapeInteractiveGuide} width={1920} height={1080} />`,
       `  </>`,
       `);`,
       `registerRoot(DynamicRoot);`,
@@ -364,7 +365,7 @@ export function prepareRenderSession(video, paths, { keepStaging = false } = {})
       `import { FPS } from '${themePath}';`,
       `import { LANDSCAPE, PORTRAIT } from '${layoutPath}';`,
       `import { COVER_SIZE as KIT_COVER_SIZE } from '${coverKitPath}';`,
-      `import { SafeAreaGuide } from '${guidePath}';`,
+      `import { LandscapeInteractiveGuide, SafeAreaGuide } from '${guidePath}';`,
     ];
     if (videoModPath) lines.push(`import * as videoMod from '${videoModPath}';`);
     if (dataModPath) lines.push(`import * as dataMod from '${dataModPath}';`);
@@ -402,6 +403,7 @@ export function prepareRenderSession(video, paths, { keepStaging = false } = {})
       `      );`,
       `    })}`,
       `    <Still id="kit-guide" component={SafeAreaGuide} width={1920} height={1080} />`,
+      `    <Still id="kit-guide-interactive" component={LandscapeInteractiveGuide} width={1920} height={1080} />`,
       `  </>`,
       `);`,
       `registerRoot(DynamicRoot);`,

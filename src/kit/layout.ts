@@ -2,8 +2,45 @@
 // 组件内部用 useLayout() 读当前合成尺寸对应的令牌，不需要调用方传比例；
 // 每部片子的镜头坐标（窗口位置、电子瞳走位等）由该片 data.ts 按 orient 各给一套。
 import { useVideoConfig } from 'remotion';
+import { FPS } from './theme';
 
 export type Orient = 'landscape' | 'portrait';
+
+/** 横屏（16:9，1920×1080）平台外置互动组件按需预留时的推荐时长（秒） */
+export const LANDSCAPE_INTERACTIVE_SECONDS = 5;
+/** 横屏平台外置互动组件推荐预留帧数（5s × 60fps = 300 帧） */
+export const LANDSCAPE_INTERACTIVE_FRAMES = LANDSCAPE_INTERACTIVE_SECONDS * FPS;
+
+export interface SafeRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** 可选：每期视频的引导性问答投票元数据（一般 2 个选项，在平台后台外置添加，用于发布记录或审片占位预览） */
+export interface InteractivePoll {
+  question: string;
+  options: [string, string];
+  /** 平台后台投放位置/时间点说明，例如「片尾 5 秒右侧互动区」或「中段停顿处」 */
+  placement?: string;
+}
+
+/** 横屏 1920×1080 互动组件避让参考（适用于 B 站三连/关注卡片、投票等平台后台外置组件，不画进视频画面） */
+export const LANDSCAPE_INTERACTIVE_SAFE = {
+  /** 推荐预留时长（秒，按需留出） */
+  seconds: LANDSCAPE_INTERACTIVE_SECONDS,
+  /** 推荐预留帧数（60fps 下 300 帧） */
+  frames: LANDSCAPE_INTERACTIVE_FRAMES,
+  /** 核心内容安全区：若留出互动段，标题、Logo、主视觉优先落在此区 */
+  contentSafe: { x: 120, y: 120, w: 1160, h: 660 } as SafeRect,
+  /** 推荐右侧互动组件预留区：供平台后台放置 2 选项投票卡、关注卡、关联视频 */
+  widgetRight: { x: 1320, y: 160, w: 480, h: 620 } as SafeRect,
+  /** 备选底部互动/三连条预留区：仅在无字幕的互动停留段使用 */
+  widgetBottom: { x: 360, y: 800, w: 1200, h: 144 } as SafeRect,
+  /** 底部播放器控制条禁区：底部 120px 不放关键信息 */
+  playerBar: { x: 0, y: 960, w: 1920, h: 120 } as SafeRect,
+} as const;
 
 export interface FilmLayout {
   orient: Orient;
